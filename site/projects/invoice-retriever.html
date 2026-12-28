@@ -1,0 +1,1362 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1b1be0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<title>Invoice Retriever · D++</title><style>
+
+:root {
+  color-scheme: light;
+  --ultra: #1b1be0;
+  --beam: #70ff51;
+  --paper: #f4f4fb;
+  --ink: #10102c;
+  --hair: #b6b7dc;
+  --mono: 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  --serif: 'Times New Roman', Times, serif;
+  --gutter: clamp(1.15rem, 4.2vw, 4.5rem);
+  --measure: 86rem;
+  --space: clamp(1rem, 1.5vw, 1.45rem);
+  --control: clamp(3.25rem, 4.45vw, 4rem);
+  --text: clamp(1rem, 1.58vw, 1.4rem);
+  --label: clamp(.825rem, 1.24vw, 1.04rem);
+  font: 100%/1.4 Arial, Helvetica, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  accent-color: var(--ultra);
+  scrollbar-color: var(--ultra) var(--paper);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, h2, p, form, button { margin: 0; }
+body { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
+button, select, summary { cursor: pointer; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; padding: 0; border: 0; }
+a { color: inherit; text-decoration: none; }
+::selection { background: var(--beam); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--ultra); outline-offset: 4px; }
+:where(a,button,summary) { touch-action: manipulation; }
+:where(a,button) { transition: color 140ms, background-color 140ms, border-color 140ms; }
+
+/* The blue runs edge to edge. Only the content has a maximum measure. */
+header, footer { font: 600 var(--label)/1.25 var(--mono); }
+header { color: white; background: var(--ultra); }
+.rail, .spread {
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  width: min(100%, var(--measure) + var(--gutter) * 2);
+}
+.rail, header nav, .rail a { display: flex; align-items: center; }
+.rail { justify-content: space-between; }
+.rail.line { min-height: clamp(3.7rem, 5.65vw, 5.35rem); }
+.rail a, .rail button { min-height: 44px; gap: .45em; }
+.rail nav { gap: clamp(1rem, 3.8vw, 3.5rem); }
+.rail a:not(.logo):is(:hover,:focus-visible), .rail button:is(:hover,:focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: .27em;
+}
+header .rail :is(a,button):is(:hover,:active,:focus-visible,[aria-current]), header:has(dialog[open]) #about-toggle {
+  color: var(--beam);
+  outline-color: var(--beam);
+}
+.logo { color: var(--beam); width: clamp(3.55rem, 7.4vw, 6.2rem); }
+.logo svg { width: 100%; filter: drop-shadow(0 0 6px #3dff344d); }
+.neighbors {
+  width: 100%;
+  padding-inline: max(var(--gutter), (100% - var(--measure)) / 2);
+  border-top: 1px solid #ffffff5c;
+  min-height: clamp(2.875rem, 4vw, 3.8rem);
+  letter-spacing: .01em;
+}
+footer { color: var(--ultra); border-top: 1px solid var(--hair); font-weight: 500; }
+footer .rail { min-height: clamp(3.55rem, 5.2vw, 5rem); }
+footer b { color: #f03d8d; font: 1.32em/1 Arial, sans-serif; }
+main, #about {
+  background: radial-gradient(ellipse at 8% 80%,#f8feff,#fff0 32%),
+    radial-gradient(ellipse at 85% 6%,#f9f7d0,transparent 46%),
+    radial-gradient(ellipse at 5% 25%,#86fbe6,transparent 48%),
+    linear-gradient(30deg,#acaef9,#ffd9ec 55%,#bfaafe);
+}
+main { display: flex; flex: 1; }
+.spread {
+  display: grid;
+  grid-template-columns: 44fr 51fr;
+  align-items: center;
+  gap: clamp(2.1rem, 4.5vw, 5rem);
+  padding-block: clamp(2.65rem, 5.5vh, 6rem) clamp(3.25rem, 7vh, 7rem);
+}
+.panel { min-width: 0; font-size: var(--text); }
+h1, h2 {
+  font: bold clamp(3.25rem, 6.35vw, 6rem)/.96 Arial, Helvetica, sans-serif;
+  letter-spacing: -.075em;
+}
+h1 em, h2 em { font: italic 1.12em/.96 var(--serif); letter-spacing: -.06em; }
+h1 em { display: block; }
+.intro { margin-block: var(--space) calc(var(--space) * 1.45); letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: pretty; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space); }
+.label { display: block; margin-bottom: .55rem; font: 600 var(--label)/1.3 var(--mono); text-transform: uppercase; letter-spacing: .035em; }
+.label small { font: inherit; text-transform: none; letter-spacing: 0; color: #4a4263; }
+input, select, textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: var(--control);
+  padding: .6em .7em;
+  color: #101137;
+  background-color: #ffffffcf;
+  border: 1px solid #4f5379;
+  border-radius: 3px;
+  box-shadow: inset 1px 2px 3px #1716353b, 0 1px 1px #fffe;
+  font: 400 clamp(1.0625rem, 1.65vw, 1.45rem)/1.25 var(--mono);
+  caret-color: var(--ultra);
+}
+input::placeholder, textarea::placeholder { color: #64617e; opacity: 1; }
+:is(input,select,textarea):focus { outline: 2px solid var(--ultra); outline-offset: 1px; background-color: white; }
+textarea { resize: vertical; height: 5em; overflow-wrap: anywhere; }
+.lookup { position: relative; }
+.lookup input { padding-right: 6.25rem; }
+#scan-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: 5.6rem;
+  color: var(--ultra);
+  font: bold 1rem var(--mono);
+}
+#scan-btn svg { width: 1.25rem; }
+#scan-btn:hover { background: #1b1be012; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.5rem; }
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .7em 1.4em;
+  min-height: var(--control);
+  background: var(--ultra);
+  color: white;
+  border-radius: 3px;
+  font: 600 clamp(1rem, 1.4vw, 1.19rem)/1.25 var(--mono);
+  gap: .95em;
+}
+.primary:is(:hover,:active,:focus-visible) { color: var(--beam); background: #1111be; }
+.primary:active { transform: translateY(1px); }
+:disabled { opacity: .68; cursor: wait; }
+.text-link, summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 600 clamp(.91rem, 1.18vw, 1.05rem)/1.35 var(--mono);
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+:is(.text-link, summary):hover { color: #1816a7; text-decoration-thickness: 2px; }
+details { margin-top: .65rem; }
+summary { list-style: none; gap: .65em; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ''; width: .43em; height: .43em; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-.1em) rotate(45deg); }
+details[open] summary::after { transform: translateY(.1em) rotate(225deg); }
+details p, .hint, .message { font-size: clamp(1rem, 1.28vw, 1.125rem); line-height: 1.45; }
+details p { padding-block: .4rem; max-width: 54ch; }
+.message { color: #831138; font-weight: 600; overflow-wrap: anywhere; margin-top: .65rem; }
+.message:empty { display: none; }
+.address-pair { display: grid; grid-template-columns: 1fr 1.1fr; gap: 1rem; }
+.address-pair > * { min-width: 0; }
+#preview-new, .address { overflow-wrap: anywhere; color: #1816a7; font: 600 1em/1.3 var(--mono); }
+#preview-new:empty { display: none; }
+#preview-new { display: block; margin-top: .7rem; }
+#step-two .hint { margin-top: .5rem; }
+#glitch details { margin: 0; }
+#lightning-link { display: block; width: min(100%, 17rem); padding: 1.15rem; background: white; }
+#qrcode svg { width: 100%; height: auto; display: block; }
+dialog {
+  padding: clamp(1.5rem,4vw,3.5rem);
+  width: min(90%, 33rem);
+  max-height: 90svh;
+  background: var(--paper);
+  border: 1px solid var(--ultra);
+  color: var(--ink);
+  box-shadow: 0 18px 45px #12106244;
+  font: 1.18rem/1.42 Arial,sans-serif;
+}
+dialog::backdrop { background: rgb(16 16 58 / 52%); }
+dialog h2 { font-size: 3.3rem; }
+dialog p { margin-block: 1.3rem; }
+dialog .close { position: absolute; top: .3rem; right: .3rem; width: 44px; height: 44px; font-size: 1.8rem; }
+#camera { text-align: center; }
+#reader { margin-bottom: 1rem; }
+#reader video { display: block; max-height: 55svh; }
+@media (min-width: 46.01rem) and (min-aspect-ratio: 3/2) {
+  .spread { padding-block: 3.2vh 3.8vh; }
+  .offer .panel { --space: clamp(1rem, 2vh, 1.375rem); }
+}
+@media (min-width: 46.01rem) and (min-aspect-ratio: 17/10) {
+  :root {
+    --control: clamp(3.25rem, 7vh, 4rem);
+    --space: clamp(.95rem, 2vh, 1.4rem);
+  }
+  .rail.line { min-height: clamp(3.7rem, 9vh, 5.35rem); }
+  footer .rail { min-height: clamp(3.25rem, 7vh, 4.6rem); }
+  .neighbors { min-height: clamp(2.875rem, 6.5vh, 3.8rem); }
+  .spread { padding-block: 2rem; }
+  .offer h1 { font-size: clamp(3.2rem, min(6.35vw, 9.45vh), 6rem); }
+  .offer details { margin-top: .25rem; }
+}
+@media (max-width: 62rem) {
+  .spread { grid-template-columns: 40fr 54fr; gap: 3.8vw; }
+  .address-pair { gap: .7rem; grid-template-columns: 1fr 1.2fr; }
+  .address-pair :is(input,select) { font-size: 1rem; }
+}
+@media (max-width: 46rem) {
+  .spread {
+    grid-template-columns: 100%;
+    gap: 1.1rem;
+    max-width: 33rem;
+    align-content: center;
+    padding-block: clamp(1.4rem, 3.6svh, 2.35rem) 2rem;
+  }
+  .artwork { width: min(48vw, 23svh, 13.5rem); justify-self: center; }
+  h1 { font-size: clamp(2rem, 10.75vw, 3.35rem); }
+  h1 em { display: inline; }
+  .offer h1 { font-size: clamp(1.94rem, 9.65vw, 3rem); }
+  .intro { margin-block: .85rem 1.35rem; }
+  .primary { flex: 1 1 auto; }
+  .address-pair { grid-template-columns: minmax(0,1fr) minmax(10.3rem,1.18fr); }
+  main:has(:is(#step-two,#result):not([hidden])) .artwork { display: none; }
+  .neighbors { font-size: clamp(.75rem, 3.2vw, .9rem); }
+  footer { font-size: .8rem; }
+  dialog h2 { font-size: 2.4rem; }
+}
+@media (max-width: 22rem) {
+  .rail nav { gap: .85rem; }
+  .address-pair { gap: .5rem; grid-template-columns: minmax(0,1fr) minmax(9.6rem,1.12fr); }
+  .address-pair select { padding-inline: .3em; }
+  .offer h1 { font-size: 9.52vw; }
+  .neighbors { font-size: .7rem; }
+}
+@media (max-width: 46rem) and (max-height: 44rem) {
+  .artwork { width: clamp(6.5rem, 18svh, 9rem); }
+  .spread { padding-block: 1.25rem; gap: .85rem; }
+  .intro { margin-block: .6rem 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::after, *::before { transition: none !important; }
+}
+
+
+/* Reuse the exact tool template including mobile artwork and the open area for results. */
+:root { --blue:var(--ultra); }
+[hidden] { display:none!important; }
+.artwork { width:100%; container-type:inline-size; }
+.artwork button {
+  --hue:0deg; display:block; position:relative; width:93%; margin:auto;
+  isolation:isolate; -webkit-tap-highlight-color:transparent;
+  filter:drop-shadow(0 3cqi 2.6cqi #6d379348) drop-shadow(.55cqi .68cqi .38cqi #412e8b29);
+}
+.artwork img {
+  display:block; width:100%; aspect-ratio:1; object-fit:contain;
+  filter:hue-rotate(var(--hue)); transition:filter .34s ease-out; pointer-events:none;
+}
+.artwork button:hover { --flare:1.25; }
+.artwork button:active { --flare:.75; }
+.artwork button:focus-visible { outline:2px dashed var(--ultra); outline-offset:3px; }
+.shine { position:absolute; width:8.2%; aspect-ratio:1; background:white;
+ clip-path:polygon(50% 0,55% 35%,62% 43%,100% 50%,63% 56%,56% 63%,50% 100%,45% 64%,37% 57%,0 50%,37% 44%,45% 36%);
+ scale:var(--flare,1); transition:scale .22s ease-out; }
+.first { left:13.1%; top:34%; }
+.last { right:5.2%; top:43%; width:6%; }
+[data-id=alias] .first { left:8%; top:26%; }
+[data-id=alias] .last { right:10%; top:79%; }
+[data-id=lightning-invoice-decoder] .first { left:19%; top:21%; }
+[data-id=lightning-invoice-decoder] .last { right:30%; top:57%; }
+[data-id=bip-353-addresses] .artwork button { width:100%; }
+[data-id=bip-353-addresses] .first { left:8.8%; top:26%; }
+[data-id=bip-353-addresses] .last { right:6.7%; top:63.5%; }
+.description { line-height:1.42; margin-top:1.6rem; max-width:48ch; }
+.description + .actions { margin-top:1.6rem; }
+.story h1 { font-size:clamp(2.45rem,5.4vw,5.8rem); line-height:1; text-wrap:balance; }
+.story h1 em { font-size:1.08em; }
+.story .artwork button { width:90%; }
+.story .panel,.story .text-link { overflow-wrap:anywhere; }
+.decoder main { flex-direction:column; justify-content:center; }
+.decoder .label { margin-bottom:.6rem; }
+.decoder .actions { margin-top:var(--space); }
+.decoder #scan-btn { position:static; width:auto; }
+.decoder #scan-btn svg { flex:none; }
+.decoder #request { resize:vertical; min-height:4.7em; }
+.decoder #decode { padding-inline:1.8em; }
+.decoder .action { justify-content:center; display:flex; align-items:center; gap:.5rem; min-height:var(--control); }
+.decoder .action svg { width:1.1rem; height:1.1rem; }
+.decoder .action:not(.primary) { padding:.7em 1.2em; background:#ffffffc9; color:var(--ultra); border:1px solid var(--ultra); font:600 1rem var(--mono); border-radius:3px; }
+.decoder .action:not(.primary):hover { background:white; }
+.decoder #qrcode { margin:auto; }
+.decoder #details { margin:0 auto 3rem; }
+.decoder #invoice-art { min-width:0; }
+.decoder #summary { margin-top:1.4rem; overflow-wrap:anywhere; }
+.decoder #errors { color:#831138; margin-top:1rem; font-size:1rem; }
+.decoder main:has(#summary:not([hidden])) .spread { padding-bottom:.5rem; }
+@media (max-width:46rem) {
+ .artwork { width:min(48vw,23svh,13.5rem); }
+ .story .artwork { width:min(60vw,31svh,16rem); }
+ [data-id=alias] .artwork { width:min(38vw,18svh,11rem); }
+ [data-id=bip-353-addresses] .artwork { width:min(52vw,25svh,14rem); }
+ [data-id=bip-353-addresses] .artwork button { margin-block:-9% -6%; }
+ .neighbors { gap:.5rem; }
+ .neighbors a { max-width:49%; text-wrap:balance; }
+ .neighbors a:last-child { text-align:right; }
+ .description,.description+.actions { margin-top:1.1rem; }
+ .story h1 { font-size:clamp(2.2rem,10.7vw,3.6rem); }
+ .decoder .action { flex:1; }
+}
+@media(min-width:46.01rem) and (min-aspect-ratio:3/2){
+ [data-id=alias] .panel { --space:clamp(.8rem,1.6vh,1.25rem); --control:clamp(3.05rem,6.4vh,4rem); }
+ [data-id=alias] .spread { padding-block:2.5vh; }
+ [data-id=alias] h1 { font-size:clamp(3rem,min(6.35vw,9.15vh),6rem); }
+ [data-id=alias] .label { margin-bottom:.4rem; }
+ [data-id=alias] details { margin-top:.2rem; }
+}
+@media(max-width:46rem){
+ [data-id=alias] .spread { padding-block:1rem 1.35rem; }
+ .decoder #decode { padding-inline:.8rem; }
+}
+@media(max-width:46rem) and (max-height:44rem){
+ .artwork { width:clamp(6.5rem,18svh,9rem); }
+ [data-id=alias] .artwork { width:min(26vw,14svh); }
+ [data-id=bip-353-addresses] .artwork { width:clamp(7rem,21svh,10rem); }
+}
+
+/* Native scrollbar. On devices with overlay scrollbars the OS decides when it appears. */
+:root {
+  scrollbar-color: #1b1be0 #f4f4fb;
+  scrollbar-width: auto;
+}
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar { width: 14px; height: 14px; }
+  ::-webkit-scrollbar-track { background: #f4f4fb; }
+  ::-webkit-scrollbar-thumb { background: #1b1be0; }
+}
+:where(textarea, pre, dialog) { scrollbar-color: #1b1be0 #f4f4fb; }
+@media (forced-colors:active) {
+  :root, :where(textarea, pre, dialog) { scrollbar-color:auto; }
+}
+.rail nav a[aria-current="page"] { color:var(--beam); }
+.rail a:active { color:var(--beam); }
+footer .rail a:active { color:var(--ink); }
+
+.rail .open-search { font:inherit; }
+.search-bar > svg { display:block; width:clamp(18px,1.5vw,23px); height:auto; }
+html:has(#project-search[open]) { overflow:hidden; }
+#project-search {
+  position:fixed; inset:calc(var(--search-top,0px) + min(10svh,6rem)) 0 auto;
+  margin:0 auto; padding:0; overflow:hidden; width:min(40rem,100vw - 2 * var(--gutter));
+  max-width:none; max-height:min(36rem,78svh,var(--search-height,78dvh));
+  color:var(--ink); border:1px solid var(--ultra);
+  background:radial-gradient(ellipse at 5% 15%,#86fbe6,transparent 55%),
+    radial-gradient(ellipse at 100% 0%,#f9f7d0,transparent 58%),
+    linear-gradient(30deg,#acaef9,#ffd9ec 58%,#bfaafe);
+  font:1rem/1.3 Arial,Helvetica,sans-serif;
+}
+#project-search[open] { display:flex; flex-direction:column; }
+#project-search::backdrop { background:rgb(16 16 44 / 45%); }
+.search-bar {
+  display:flex; flex:none; align-items:center; min-height:3.7rem; padding:4px .4rem 4px 1.1rem;
+  background:var(--ultra); color:white; gap:.75rem;
+}
+#search-query {
+  background:transparent; color:white; caret-color:var(--beam);
+  height:3rem; padding:0; border:0; box-shadow:none; outline:none;
+  font:600 clamp(1rem,2vw,1.18rem)/1.25 var(--mono);
+}
+#search-query::placeholder { color:white; opacity:.86; }
+#search-close { display:grid; place-items:center; width:44px; height:44px; flex:none; }
+#search-close:is(:hover,:focus-visible) { color:var(--beam); outline-offset:-3px; outline-color:var(--beam); }
+#search-results { overflow-y:auto; overscroll-behavior:contain; padding:0; list-style:none; margin:0; }
+#search-results li {
+  display:flex; align-items:center; min-height:4.7rem; gap:.9rem;
+  padding:.85rem 1.1rem; cursor:pointer; background:#ffffff80;
+}
+#search-results li + li { border-top:1px solid #10102c22; }
+#search-results img {
+  flex:none; width:3.15rem; height:3.15rem; object-fit:contain;
+  filter:drop-shadow(0 .22rem .16rem #10102c22);
+}
+#search-results strong { display:block; font-size:1.18rem; letter-spacing:-.04em; line-height:1.15; }
+#search-results small { display:block; margin-top:.23rem; font-size:.95rem; line-height:1.26; }
+#search-results li[aria-selected="true"] { background:white; }
+#search-results li[aria-selected="true"] strong { color:var(--ultra); }
+#search-results li::after { content:"→"; margin-left:auto; color:transparent; font:600 1.3rem var(--mono); }
+#search-results li[aria-selected="true"]::after { color:var(--ultra); }
+#search-empty { margin:0; padding:2rem 1rem; text-align:center; background:#ffffff80; }
+@media(max-width:34rem), (max-height:32rem) {
+  #project-search {
+    top:calc(var(--search-top,0px) + .875rem); width:calc(100% - 1.75rem);
+    max-height:min(32rem,80svh,var(--search-height,80dvh));
+  }
+  #search-results li { padding:.82rem; gap:.67rem; }
+  #search-results strong { font-size:1.05rem; }
+  #search-results small { font-size:.87rem; }
+  #search-results img { width:2.5rem; height:2.5rem; }
+}
+
+</style></head><body class="" data-id="invoice-retriever"><header><div class="rail line"><a class="logo" href="#home" aria-label="D++ home"><svg viewBox="0 0 94 37" aria-hidden="true"><defs><pattern id="dp-stripes" patternUnits="userSpaceOnUse" width="3" height="4.5"><path fill="currentColor" d="M0 0H3V3.5H0Z"/></pattern></defs><g transform="translate(7,0) skewX(-10)" fill="url(#dp-stripes)" fill-rule="evenodd"><path d="M0 0H15C39 0 38 36 15 36H0ZM10 7V29H14C24 29 26 7 14 7Z"/><path d="M43 5H50V15H59V22H50V32H43V22H34V15H43Z M71 5H78V15H87V22H78V32H71V22H62V15H71Z"/></g></svg></a><nav aria-label="Main"><a href="#index">Projects</a><a href="#whois">Whois</a><button type="button" class="open-search" aria-haspopup="dialog" aria-keyshortcuts="/ Control+k Meta+k">Search</button>
+</nav></div><nav aria-label="Related projects" class="rail neighbors"></nav></header><main>
+    <div class="spread">
+      <div class="artwork"><button type="button" aria-label="Change the color of the translucent receipt printer"><img src="../images/invoice-retriever.webp" draggable="false" alt="Translucent receipt printer"><span class="shine first"></span><span class="shine last"></span></button></div>
+      <div class="panel">
+        <h1>Invoice <em>Retriever</em></h1>
+        <p class="intro" id="intro">Get an invoice for your Lightning wallet.</p>
+
+        <form id="step-one" novalidate>
+          <div class="stack">
+            <div>
+              <label class="label" for="lnurl">Lightning address or LNURL</label>
+              <div class="lookup">
+                <input type="text" id="lnurl" inputmode="email" autocapitalize="none" spellcheck="false"
+                  placeholder="me@dplus.plus" autocomplete="off" enterkeyhint="go" required>
+                <button type="button" id="scan-btn" aria-label="Scan QR code">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                    <path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M7 7h3v3H7zm7 0h3v3h-3zm-7 7h3v3H7zm6 0h4v4m-4 0h1"/>
+                  </svg>Scan
+                </button>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="submit" class="primary">Continue <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+          <details>
+            <summary>What can I enter?</summary>
+            <p>Paste the recipient’s Lightning address or a payment code starting with <strong>lnurl1</strong>. You can also scan their QR code.</p>
+            <p>Choose the amount next. You’ll confirm the payment in your wallet.</p>
+          </details>
+        </form>
+
+        <form class="stack" id="step-two" hidden novalidate>
+          <div>
+            <label class="label" for="amount">Amount in sats</label>
+            <input id="amount" type="number" min="1" step="1" inputmode="numeric" aria-describedby="limits" required>
+            <p id="limits" class="hint"></p>
+          </div>
+          <label id="my-note"><span class="label">Note <small>(optional)</small></span><input id="note"></label>
+          <div class="stack" id="glitch" hidden>
+            <label><span class="label">Mario move</span><input id="code" placeholder="0x0754-2"></label>
+            <label><span class="label">Name <small>(optional)</small></span><input id="name"></label>
+            <details>
+              <summary>Glitch guide</summary>
+              <p>Enter a glitch code like <strong>0x0754-2</strong>. <a class="text-link" href="https://entropy.page/guide" target="_blank" rel="noopener">Read the guide ↗</a></p>
+            </details>
+          </div>
+          <div class="actions">
+            <button class="primary" type="submit">Get invoice <span aria-hidden="true">→</span></button>
+            <button id="back" class="text-link" type="button">Back</button>
+          </div>
+        </form>
+
+        <div class="stack" id="result" hidden>
+          <a id="lightning-link" aria-label="Sample QR code"><div id="qrcode"></div></a>
+          <textarea id="invoice" readonly spellcheck="false" aria-label="Lightning invoice"></textarea>
+          <div class="actions">
+            <button class="primary" id="copy-invoice" type="button">Copy invoice</button>
+            <button class="text-link" id="again" type="button">New invoice</button>
+          </div>
+        </div>
+        <p role="alert" class="message" id="response"></p>
+      </div>
+    </div>
+  </main><dialog id="camera" aria-label="Scan a QR code">
+    <p id="camera-status" role="status">Starting camera…</p>
+    <div id="reader"></div>
+    <form method="dialog"><button class="text-link">Close scanner</button></form>
+  </dialog><footer><div class="rail"><a href="#whois">Made with <b aria-label="love">♥</b> by D++</a><a href="#entropy">Entropy <span aria-hidden="true">→</span></a></div></footer><template id="neighbors"><a href="#lightning-invoice-decoder">← Invoice Decoder</a><a href="#bip-353-addresses">Offer Address →</a></template><script>(() => {
+ const art=document.querySelector('.artwork button')
+ const img=art.querySelector('img')
+ const colors = [0,78,154,224,302]
+ let i=0
+ art.addEventListener('click',()=>{
+   i=(i+1)%colors.length
+   art.style.setProperty('--hue',colors[i]+'deg')
+ })
+ function move(id) {
+   if (parent === window) location.hash=id
+   else parent.postMessage(id,'*')
+ }
+ const neighbors=document.querySelector('.neighbors')
+ neighbors.hidden=false
+ neighbors.innerHTML=document.querySelector('#neighbors').innerHTML
+ document.querySelectorAll('a[href="/pow"]').forEach(a=>a.setAttribute('href','#index'))
+ document.querySelectorAll('a').forEach(link=>{
+   const url=link.getAttribute('href') || ''
+   if (url==='#details') {
+     link.onclick=e=>{e.preventDefault();document.getElementById('details').scrollIntoView()}
+   } else if (url.startsWith('#')) {
+     link.onclick=e=>{e.preventDefault();move(url.slice(1))}
+   } else if (url.startsWith('https:')) {
+     link.target='_blank'
+     link.rel='noopener noreferrer'
+   }
+ })
+ document.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&!document.querySelector('dialog[open]')) move('index')
+ })
+})()
+;
+(() => {
+  const open=()=>parent.postMessage('project-search','*')
+  document.querySelector('.open-search').addEventListener('click',open)
+  document.addEventListener('keydown',event=>{
+    if(event.isComposing || event.altKey || document.querySelector('dialog[open]')) return
+    const typing=event.target.matches('input,textarea,select') || event.target.isContentEditable
+    if(((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k') ||
+      (!typing && !event.ctrlKey && !event.metaKey && event.key==='/')){
+      event.preventDefault()
+      open()
+    }
+  })
+})()
+</script><script>
+async function previewResponse(path, body) {
+  await new Promise(done=>setTimeout(done,350))
+  if (path.startsWith("dns?")) return new Response("Success!")
+  const value = body.get("action")==="init" ? {
+    metadata: JSON.stringify([['text/plain','Preview for ' + body.get("lnurlp")]]),
+    minSendable: 1000, maxSendable: 1000000000, commentAllowed: 100,
+    callback: "https://example.invalid/preview"
+  } : {pr: "D++ preview only. This sample is not a payable Lightning invoice."}
+  return new Response(JSON.stringify(value))
+}
+
+;
+
+;
+const lightningTools = (() => {
+  const byId = id => document.getElementById(id)
+  const message = byId('response')
+  function error(text, field) {
+    message.textContent = text
+    if (field) {
+      field.setAttribute('aria-invalid', 'true')
+      field.setAttribute('aria-errormessage', 'response')
+      field.focus()
+    }
+  }
+
+  function clear() {
+    message.textContent = ''
+    document.querySelectorAll('[aria-invalid]').forEach(field => {
+      field.removeAttribute('aria-invalid')
+      field.removeAttribute('aria-errormessage')
+    })
+  }
+
+  function onSubmit(form, waiting, handle) {
+    const submit = form.querySelector('[type=submit]')
+    form.addEventListener('input', clear)
+    form.addEventListener('submit', async event => {
+      event.preventDefault()
+      if (submit.disabled) return
+      clear()
+      const label = [...submit.childNodes]
+      const controls = Array.from(form.elements).filter(node => node.matches('button,select,input'))
+      const disable = controls.filter(node => !node.disabled)
+      const controller = new AbortController()
+      let timer
+      async function post(path, body) {
+        disable.forEach(node => { node.disabled = true })
+        form.setAttribute('aria-busy', 'true')
+        submit.textContent = waiting
+        timer = setTimeout(() => controller.abort(), 12000)
+        const response = await previewResponse(path, body)
+        if (!response.ok) throw new Error('Service unavailable')
+        return response
+      }
+      try {
+        await handle(post)
+      } catch {
+        error(controller.signal.aborted ? 'The request timed out. Try again.' : 'Couldn’t complete the request. Check your connection and try again.')
+      } finally {
+        clearTimeout(timer)
+        form.removeAttribute('aria-busy')
+        submit.replaceChildren(...label)
+        disable.forEach(node => { node.disabled = false })
+        if (!form.hidden) form.querySelector('[aria-invalid]')?.focus()
+      }
+    })
+  }
+
+  function copyButton(button, output) {
+    const label = button.textContent
+    let timer
+    button.setAttribute('aria-live', 'polite')
+    button.onclick = async () => {
+      clear()
+      try {
+        await navigator.clipboard.writeText(output.value)
+        button.textContent = 'Copied!'
+        clearTimeout(timer)
+        timer = setTimeout(() => { button.textContent = label }, 2000)
+      } catch {
+        const selection = window.getSelection()
+        if (output.select) output.select()
+        else selection.selectAllChildren(output)
+        error('Copy the selected text with your device’s Copy command.')
+      }
+    }
+  }
+
+  return { byId, error, clear, onSubmit, copyButton }
+})()
+
+;
+/**
+ * @fileoverview
+ * - Using the 'QRCode for Javascript library'
+ * - Fixed dataset of 'QRCode for Javascript library' for support full-spec.
+ * - this library has no dependencies.
+ *
+ * @author davidshimjs
+ * @see <a href="http://www.d-project.com/" target="_blank">http://www.d-project.com/</a>
+ * @see <a href="http://jeromeetienne.github.com/jquery-qrcode/" target="_blank">http://jeromeetienne.github.com/jquery-qrcode/</a>
+ */
+var QRCode;
+
+(function () {
+	//---------------------------------------------------------------------
+	// QRCode for JavaScript
+	//
+	// Copyright (c) 2009 Kazuhiko Arase
+	//
+	// URL: http://www.d-project.com/
+	//
+	// Licensed under the MIT license:
+	//   http://www.opensource.org/licenses/mit-license.php
+	//
+	// The word "QR Code" is registered trademark of
+	// DENSO WAVE INCORPORATED
+	//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+	//
+	//---------------------------------------------------------------------
+	function QR8bitByte(data) {
+		this.mode = QRMode.MODE_8BIT_BYTE;
+		this.data = data;
+		this.parsedData = [];
+
+		// Added to support UTF-8 Characters
+		for (var i = 0, l = this.data.length; i < l; i++) {
+			var byteArray = [];
+			var code = this.data.charCodeAt(i);
+
+			if (code > 0x10000) {
+				byteArray[0] = 0xF0 | ((code & 0x1C0000) >>> 18);
+				byteArray[1] = 0x80 | ((code & 0x3F000) >>> 12);
+				byteArray[2] = 0x80 | ((code & 0xFC0) >>> 6);
+				byteArray[3] = 0x80 | (code & 0x3F);
+			} else if (code > 0x800) {
+				byteArray[0] = 0xE0 | ((code & 0xF000) >>> 12);
+				byteArray[1] = 0x80 | ((code & 0xFC0) >>> 6);
+				byteArray[2] = 0x80 | (code & 0x3F);
+			} else if (code > 0x80) {
+				byteArray[0] = 0xC0 | ((code & 0x7C0) >>> 6);
+				byteArray[1] = 0x80 | (code & 0x3F);
+			} else {
+				byteArray[0] = code;
+			}
+
+			this.parsedData.push(byteArray);
+		}
+
+		this.parsedData = Array.prototype.concat.apply([], this.parsedData);
+
+		if (this.parsedData.length != this.data.length) {
+			this.parsedData.unshift(191);
+			this.parsedData.unshift(187);
+			this.parsedData.unshift(239);
+		}
+	}
+
+	QR8bitByte.prototype = {
+		getLength: function (buffer) {
+			return this.parsedData.length;
+		},
+		write: function (buffer) {
+			for (var i = 0, l = this.parsedData.length; i < l; i++) {
+				buffer.put(this.parsedData[i], 8);
+			}
+		}
+	};
+
+	function QRCodeModel(typeNumber, errorCorrectLevel) {
+		this.typeNumber = typeNumber;
+		this.errorCorrectLevel = errorCorrectLevel;
+		this.modules = null;
+		this.moduleCount = 0;
+		this.dataCache = null;
+		this.dataList = [];
+	}
+
+	QRCodeModel.prototype={addData:function(data){var newData=new QR8bitByte(data);this.dataList.push(newData);this.dataCache=null;},isDark:function(row,col){if(row<0||this.moduleCount<=row||col<0||this.moduleCount<=col){throw new Error(row+","+col);}
+	return this.modules[row][col];},getModuleCount:function(){return this.moduleCount;},make:function(){this.makeImpl(false,this.getBestMaskPattern());},makeImpl:function(test,maskPattern){this.moduleCount=this.typeNumber*4+17;this.modules=new Array(this.moduleCount);for(var row=0;row<this.moduleCount;row++){this.modules[row]=new Array(this.moduleCount);for(var col=0;col<this.moduleCount;col++){this.modules[row][col]=null;}}
+	this.setupPositionProbePattern(0,0);this.setupPositionProbePattern(this.moduleCount-7,0);this.setupPositionProbePattern(0,this.moduleCount-7);this.setupPositionAdjustPattern();this.setupTimingPattern();this.setupTypeInfo(test,maskPattern);if(this.typeNumber>=7){this.setupTypeNumber(test);}
+	if(this.dataCache==null){this.dataCache=QRCodeModel.createData(this.typeNumber,this.errorCorrectLevel,this.dataList);}
+	this.mapData(this.dataCache,maskPattern);},setupPositionProbePattern:function(row,col){for(var r=-1;r<=7;r++){if(row+r<=-1||this.moduleCount<=row+r)continue;for(var c=-1;c<=7;c++){if(col+c<=-1||this.moduleCount<=col+c)continue;if((0<=r&&r<=6&&(c==0||c==6))||(0<=c&&c<=6&&(r==0||r==6))||(2<=r&&r<=4&&2<=c&&c<=4)){this.modules[row+r][col+c]=true;}else{this.modules[row+r][col+c]=false;}}}},getBestMaskPattern:function(){var minLostPoint=0;var pattern=0;for(var i=0;i<8;i++){this.makeImpl(true,i);var lostPoint=QRUtil.getLostPoint(this);if(i==0||minLostPoint>lostPoint){minLostPoint=lostPoint;pattern=i;}}
+	return pattern;},createMovieClip:function(target_mc,instance_name,depth){var qr_mc=target_mc.createEmptyMovieClip(instance_name,depth);var cs=1;this.make();for(var row=0;row<this.modules.length;row++){var y=row*cs;for(var col=0;col<this.modules[row].length;col++){var x=col*cs;var dark=this.modules[row][col];if(dark){qr_mc.beginFill(0,100);qr_mc.moveTo(x,y);qr_mc.lineTo(x+cs,y);qr_mc.lineTo(x+cs,y+cs);qr_mc.lineTo(x,y+cs);qr_mc.endFill();}}}
+	return qr_mc;},setupTimingPattern:function(){for(var r=8;r<this.moduleCount-8;r++){if(this.modules[r][6]!=null){continue;}
+	this.modules[r][6]=(r%2==0);}
+	for(var c=8;c<this.moduleCount-8;c++){if(this.modules[6][c]!=null){continue;}
+	this.modules[6][c]=(c%2==0);}},setupPositionAdjustPattern:function(){var pos=QRUtil.getPatternPosition(this.typeNumber);for(var i=0;i<pos.length;i++){for(var j=0;j<pos.length;j++){var row=pos[i];var col=pos[j];if(this.modules[row][col]!=null){continue;}
+	for(var r=-2;r<=2;r++){for(var c=-2;c<=2;c++){if(r==-2||r==2||c==-2||c==2||(r==0&&c==0)){this.modules[row+r][col+c]=true;}else{this.modules[row+r][col+c]=false;}}}}}},setupTypeNumber:function(test){var bits=QRUtil.getBCHTypeNumber(this.typeNumber);for(var i=0;i<18;i++){var mod=(!test&&((bits>>i)&1)==1);this.modules[Math.floor(i/3)][i%3+this.moduleCount-8-3]=mod;}
+	for(var i=0;i<18;i++){var mod=(!test&&((bits>>i)&1)==1);this.modules[i%3+this.moduleCount-8-3][Math.floor(i/3)]=mod;}},setupTypeInfo:function(test,maskPattern){var data=(this.errorCorrectLevel<<3)|maskPattern;var bits=QRUtil.getBCHTypeInfo(data);for(var i=0;i<15;i++){var mod=(!test&&((bits>>i)&1)==1);if(i<6){this.modules[i][8]=mod;}else if(i<8){this.modules[i+1][8]=mod;}else{this.modules[this.moduleCount-15+i][8]=mod;}}
+	for(var i=0;i<15;i++){var mod=(!test&&((bits>>i)&1)==1);if(i<8){this.modules[8][this.moduleCount-i-1]=mod;}else if(i<9){this.modules[8][15-i-1+1]=mod;}else{this.modules[8][15-i-1]=mod;}}
+	this.modules[this.moduleCount-8][8]=(!test);},mapData:function(data,maskPattern){var inc=-1;var row=this.moduleCount-1;var bitIndex=7;var byteIndex=0;for(var col=this.moduleCount-1;col>0;col-=2){if(col==6)col--;while(true){for(var c=0;c<2;c++){if(this.modules[row][col-c]==null){var dark=false;if(byteIndex<data.length){dark=(((data[byteIndex]>>>bitIndex)&1)==1);}
+	var mask=QRUtil.getMask(maskPattern,row,col-c);if(mask){dark=!dark;}
+	this.modules[row][col-c]=dark;bitIndex--;if(bitIndex==-1){byteIndex++;bitIndex=7;}}}
+	row+=inc;if(row<0||this.moduleCount<=row){row-=inc;inc=-inc;break;}}}}};QRCodeModel.PAD0=0xEC;QRCodeModel.PAD1=0x11;QRCodeModel.createData=function(typeNumber,errorCorrectLevel,dataList){var rsBlocks=QRRSBlock.getRSBlocks(typeNumber,errorCorrectLevel);var buffer=new QRBitBuffer();for(var i=0;i<dataList.length;i++){var data=dataList[i];buffer.put(data.mode,4);buffer.put(data.getLength(),QRUtil.getLengthInBits(data.mode,typeNumber));data.write(buffer);}
+	var totalDataCount=0;for(var i=0;i<rsBlocks.length;i++){totalDataCount+=rsBlocks[i].dataCount;}
+	if(buffer.getLengthInBits()>totalDataCount*8){throw new Error("code length overflow. ("
+	+buffer.getLengthInBits()
+	+">"
+	+totalDataCount*8
+	+")");}
+	if(buffer.getLengthInBits()+4<=totalDataCount*8){buffer.put(0,4);}
+	while(buffer.getLengthInBits()%8!=0){buffer.putBit(false);}
+	while(true){if(buffer.getLengthInBits()>=totalDataCount*8){break;}
+	buffer.put(QRCodeModel.PAD0,8);if(buffer.getLengthInBits()>=totalDataCount*8){break;}
+	buffer.put(QRCodeModel.PAD1,8);}
+	return QRCodeModel.createBytes(buffer,rsBlocks);};QRCodeModel.createBytes=function(buffer,rsBlocks){var offset=0;var maxDcCount=0;var maxEcCount=0;var dcdata=new Array(rsBlocks.length);var ecdata=new Array(rsBlocks.length);for(var r=0;r<rsBlocks.length;r++){var dcCount=rsBlocks[r].dataCount;var ecCount=rsBlocks[r].totalCount-dcCount;maxDcCount=Math.max(maxDcCount,dcCount);maxEcCount=Math.max(maxEcCount,ecCount);dcdata[r]=new Array(dcCount);for(var i=0;i<dcdata[r].length;i++){dcdata[r][i]=0xff&buffer.buffer[i+offset];}
+	offset+=dcCount;var rsPoly=QRUtil.getErrorCorrectPolynomial(ecCount);var rawPoly=new QRPolynomial(dcdata[r],rsPoly.getLength()-1);var modPoly=rawPoly.mod(rsPoly);ecdata[r]=new Array(rsPoly.getLength()-1);for(var i=0;i<ecdata[r].length;i++){var modIndex=i+modPoly.getLength()-ecdata[r].length;ecdata[r][i]=(modIndex>=0)?modPoly.get(modIndex):0;}}
+	var totalCodeCount=0;for(var i=0;i<rsBlocks.length;i++){totalCodeCount+=rsBlocks[i].totalCount;}
+	var data=new Array(totalCodeCount);var index=0;for(var i=0;i<maxDcCount;i++){for(var r=0;r<rsBlocks.length;r++){if(i<dcdata[r].length){data[index++]=dcdata[r][i];}}}
+	for(var i=0;i<maxEcCount;i++){for(var r=0;r<rsBlocks.length;r++){if(i<ecdata[r].length){data[index++]=ecdata[r][i];}}}
+	return data;};var QRMode={MODE_NUMBER:1<<0,MODE_ALPHA_NUM:1<<1,MODE_8BIT_BYTE:1<<2,MODE_KANJI:1<<3};var QRErrorCorrectLevel={L:1,M:0,Q:3,H:2};var QRMaskPattern={PATTERN000:0,PATTERN001:1,PATTERN010:2,PATTERN011:3,PATTERN100:4,PATTERN101:5,PATTERN110:6,PATTERN111:7};var QRUtil={PATTERN_POSITION_TABLE:[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],G15:(1<<10)|(1<<8)|(1<<5)|(1<<4)|(1<<2)|(1<<1)|(1<<0),G18:(1<<12)|(1<<11)|(1<<10)|(1<<9)|(1<<8)|(1<<5)|(1<<2)|(1<<0),G15_MASK:(1<<14)|(1<<12)|(1<<10)|(1<<4)|(1<<1),getBCHTypeInfo:function(data){var d=data<<10;while(QRUtil.getBCHDigit(d)-QRUtil.getBCHDigit(QRUtil.G15)>=0){d^=(QRUtil.G15<<(QRUtil.getBCHDigit(d)-QRUtil.getBCHDigit(QRUtil.G15)));}
+	return((data<<10)|d)^QRUtil.G15_MASK;},getBCHTypeNumber:function(data){var d=data<<12;while(QRUtil.getBCHDigit(d)-QRUtil.getBCHDigit(QRUtil.G18)>=0){d^=(QRUtil.G18<<(QRUtil.getBCHDigit(d)-QRUtil.getBCHDigit(QRUtil.G18)));}
+	return(data<<12)|d;},getBCHDigit:function(data){var digit=0;while(data!=0){digit++;data>>>=1;}
+	return digit;},getPatternPosition:function(typeNumber){return QRUtil.PATTERN_POSITION_TABLE[typeNumber-1];},getMask:function(maskPattern,i,j){switch(maskPattern){case QRMaskPattern.PATTERN000:return(i+j)%2==0;case QRMaskPattern.PATTERN001:return i%2==0;case QRMaskPattern.PATTERN010:return j%3==0;case QRMaskPattern.PATTERN011:return(i+j)%3==0;case QRMaskPattern.PATTERN100:return(Math.floor(i/2)+Math.floor(j/3))%2==0;case QRMaskPattern.PATTERN101:return(i*j)%2+(i*j)%3==0;case QRMaskPattern.PATTERN110:return((i*j)%2+(i*j)%3)%2==0;case QRMaskPattern.PATTERN111:return((i*j)%3+(i+j)%2)%2==0;default:throw new Error("bad maskPattern:"+maskPattern);}},getErrorCorrectPolynomial:function(errorCorrectLength){var a=new QRPolynomial([1],0);for(var i=0;i<errorCorrectLength;i++){a=a.multiply(new QRPolynomial([1,QRMath.gexp(i)],0));}
+	return a;},getLengthInBits:function(mode,type){if(1<=type&&type<10){switch(mode){case QRMode.MODE_NUMBER:return 10;case QRMode.MODE_ALPHA_NUM:return 9;case QRMode.MODE_8BIT_BYTE:return 8;case QRMode.MODE_KANJI:return 8;default:throw new Error("mode:"+mode);}}else if(type<27){switch(mode){case QRMode.MODE_NUMBER:return 12;case QRMode.MODE_ALPHA_NUM:return 11;case QRMode.MODE_8BIT_BYTE:return 16;case QRMode.MODE_KANJI:return 10;default:throw new Error("mode:"+mode);}}else if(type<41){switch(mode){case QRMode.MODE_NUMBER:return 14;case QRMode.MODE_ALPHA_NUM:return 13;case QRMode.MODE_8BIT_BYTE:return 16;case QRMode.MODE_KANJI:return 12;default:throw new Error("mode:"+mode);}}else{throw new Error("type:"+type);}},getLostPoint:function(qrCode){var moduleCount=qrCode.getModuleCount();var lostPoint=0;for(var row=0;row<moduleCount;row++){for(var col=0;col<moduleCount;col++){var sameCount=0;var dark=qrCode.isDark(row,col);for(var r=-1;r<=1;r++){if(row+r<0||moduleCount<=row+r){continue;}
+	for(var c=-1;c<=1;c++){if(col+c<0||moduleCount<=col+c){continue;}
+	if(r==0&&c==0){continue;}
+	if(dark==qrCode.isDark(row+r,col+c)){sameCount++;}}}
+	if(sameCount>5){lostPoint+=(3+sameCount-5);}}}
+	for(var row=0;row<moduleCount-1;row++){for(var col=0;col<moduleCount-1;col++){var count=0;if(qrCode.isDark(row,col))count++;if(qrCode.isDark(row+1,col))count++;if(qrCode.isDark(row,col+1))count++;if(qrCode.isDark(row+1,col+1))count++;if(count==0||count==4){lostPoint+=3;}}}
+	for(var row=0;row<moduleCount;row++){for(var col=0;col<moduleCount-6;col++){if(qrCode.isDark(row,col)&&!qrCode.isDark(row,col+1)&&qrCode.isDark(row,col+2)&&qrCode.isDark(row,col+3)&&qrCode.isDark(row,col+4)&&!qrCode.isDark(row,col+5)&&qrCode.isDark(row,col+6)){lostPoint+=40;}}}
+	for(var col=0;col<moduleCount;col++){for(var row=0;row<moduleCount-6;row++){if(qrCode.isDark(row,col)&&!qrCode.isDark(row+1,col)&&qrCode.isDark(row+2,col)&&qrCode.isDark(row+3,col)&&qrCode.isDark(row+4,col)&&!qrCode.isDark(row+5,col)&&qrCode.isDark(row+6,col)){lostPoint+=40;}}}
+	var darkCount=0;for(var col=0;col<moduleCount;col++){for(var row=0;row<moduleCount;row++){if(qrCode.isDark(row,col)){darkCount++;}}}
+	var ratio=Math.abs(100*darkCount/moduleCount/moduleCount-50)/5;lostPoint+=ratio*10;return lostPoint;}};var QRMath={glog:function(n){if(n<1){throw new Error("glog("+n+")");}
+	return QRMath.LOG_TABLE[n];},gexp:function(n){while(n<0){n+=255;}
+	while(n>=256){n-=255;}
+	return QRMath.EXP_TABLE[n];},EXP_TABLE:new Array(256),LOG_TABLE:new Array(256)};for(var i=0;i<8;i++){QRMath.EXP_TABLE[i]=1<<i;}
+	for(var i=8;i<256;i++){QRMath.EXP_TABLE[i]=QRMath.EXP_TABLE[i-4]^QRMath.EXP_TABLE[i-5]^QRMath.EXP_TABLE[i-6]^QRMath.EXP_TABLE[i-8];}
+	for(var i=0;i<255;i++){QRMath.LOG_TABLE[QRMath.EXP_TABLE[i]]=i;}
+	function QRPolynomial(num,shift){if(num.length==undefined){throw new Error(num.length+"/"+shift);}
+	var offset=0;while(offset<num.length&&num[offset]==0){offset++;}
+	this.num=new Array(num.length-offset+shift);for(var i=0;i<num.length-offset;i++){this.num[i]=num[i+offset];}}
+	QRPolynomial.prototype={get:function(index){return this.num[index];},getLength:function(){return this.num.length;},multiply:function(e){var num=new Array(this.getLength()+e.getLength()-1);for(var i=0;i<this.getLength();i++){for(var j=0;j<e.getLength();j++){num[i+j]^=QRMath.gexp(QRMath.glog(this.get(i))+QRMath.glog(e.get(j)));}}
+	return new QRPolynomial(num,0);},mod:function(e){if(this.getLength()-e.getLength()<0){return this;}
+	var ratio=QRMath.glog(this.get(0))-QRMath.glog(e.get(0));var num=new Array(this.getLength());for(var i=0;i<this.getLength();i++){num[i]=this.get(i);}
+	for(var i=0;i<e.getLength();i++){num[i]^=QRMath.gexp(QRMath.glog(e.get(i))+ratio);}
+	return new QRPolynomial(num,0).mod(e);}};function QRRSBlock(totalCount,dataCount){this.totalCount=totalCount;this.dataCount=dataCount;}
+	QRRSBlock.RS_BLOCK_TABLE=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]];QRRSBlock.getRSBlocks=function(typeNumber,errorCorrectLevel){var rsBlock=QRRSBlock.getRsBlockTable(typeNumber,errorCorrectLevel);if(rsBlock==undefined){throw new Error("bad rs block @ typeNumber:"+typeNumber+"/errorCorrectLevel:"+errorCorrectLevel);}
+	var length=rsBlock.length/3;var list=[];for(var i=0;i<length;i++){var count=rsBlock[i*3+0];var totalCount=rsBlock[i*3+1];var dataCount=rsBlock[i*3+2];for(var j=0;j<count;j++){list.push(new QRRSBlock(totalCount,dataCount));}}
+	return list;};QRRSBlock.getRsBlockTable=function(typeNumber,errorCorrectLevel){switch(errorCorrectLevel){case QRErrorCorrectLevel.L:return QRRSBlock.RS_BLOCK_TABLE[(typeNumber-1)*4+0];case QRErrorCorrectLevel.M:return QRRSBlock.RS_BLOCK_TABLE[(typeNumber-1)*4+1];case QRErrorCorrectLevel.Q:return QRRSBlock.RS_BLOCK_TABLE[(typeNumber-1)*4+2];case QRErrorCorrectLevel.H:return QRRSBlock.RS_BLOCK_TABLE[(typeNumber-1)*4+3];default:return undefined;}};function QRBitBuffer(){this.buffer=[];this.length=0;}
+	QRBitBuffer.prototype={get:function(index){var bufIndex=Math.floor(index/8);return((this.buffer[bufIndex]>>>(7-index%8))&1)==1;},put:function(num,length){for(var i=0;i<length;i++){this.putBit(((num>>>(length-i-1))&1)==1);}},getLengthInBits:function(){return this.length;},putBit:function(bit){var bufIndex=Math.floor(this.length/8);if(this.buffer.length<=bufIndex){this.buffer.push(0);}
+	if(bit){this.buffer[bufIndex]|=(0x80>>>(this.length%8));}
+	this.length++;}};var QRCodeLimitLength=[[17,14,11,7],[32,26,20,14],[53,42,32,24],[78,62,46,34],[106,84,60,44],[134,106,74,58],[154,122,86,64],[192,152,108,84],[230,180,130,98],[271,213,151,119],[321,251,177,137],[367,287,203,155],[425,331,241,177],[458,362,258,194],[520,412,292,220],[586,450,322,250],[644,504,364,280],[718,560,394,310],[792,624,442,338],[858,666,482,382],[929,711,509,403],[1003,779,565,439],[1091,857,611,461],[1171,911,661,511],[1273,997,715,535],[1367,1059,751,593],[1465,1125,805,625],[1528,1190,868,658],[1628,1264,908,698],[1732,1370,982,742],[1840,1452,1030,790],[1952,1538,1112,842],[2068,1628,1168,898],[2188,1722,1228,958],[2303,1809,1283,983],[2431,1911,1351,1051],[2563,1989,1423,1093],[2699,2099,1499,1139],[2809,2213,1579,1219],[2953,2331,1663,1273]];
+
+	function _isSupportCanvas() {
+		return typeof CanvasRenderingContext2D != "undefined";
+	}
+
+	// android 2.x doesn't support Data-URI spec
+	function _getAndroid() {
+		var android = false;
+		var sAgent = navigator.userAgent;
+
+		if (/android/i.test(sAgent)) { // android
+			android = true;
+			var aMat = sAgent.toString().match(/android ([0-9]\.[0-9])/i);
+
+			if (aMat && aMat[1]) {
+				android = parseFloat(aMat[1]);
+			}
+		}
+
+		return android;
+	}
+
+	var svgDrawer = (function() {
+
+		var Drawing = function (el, htOption) {
+			this._el = el;
+			this._htOption = htOption;
+		};
+
+		Drawing.prototype.draw = function (oQRCode) {
+			var _htOption = this._htOption;
+			var _el = this._el;
+			var nCount = oQRCode.getModuleCount();
+			var nWidth = Math.floor(_htOption.width / nCount);
+			var nHeight = Math.floor(_htOption.height / nCount);
+
+			this.clear();
+
+			function makeSVG(tag, attrs) {
+				var el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+				for (var k in attrs)
+					if (attrs.hasOwnProperty(k)) el.setAttribute(k, attrs[k]);
+				return el;
+			}
+
+			var svg = makeSVG("svg" , {'viewBox': '0 0 ' + String(nCount) + " " + String(nCount), 'width': '100%', 'height': '100%', 'fill': _htOption.colorLight});
+			svg.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:xlink", "http://www.w3.org/1999/xlink");
+			_el.appendChild(svg);
+
+			svg.appendChild(makeSVG("rect", {"fill": _htOption.colorLight, "width": "100%", "height": "100%"}));
+			svg.appendChild(makeSVG("rect", {"fill": _htOption.colorDark, "width": "1", "height": "1", "id": "template"}));
+
+			for (var row = 0; row < nCount; row++) {
+				for (var col = 0; col < nCount; col++) {
+					if (oQRCode.isDark(row, col)) {
+						var child = makeSVG("use", {"x": String(col), "y": String(row)});
+						child.setAttributeNS("http://www.w3.org/1999/xlink", "href", "#template")
+						svg.appendChild(child);
+					}
+				}
+			}
+		};
+		Drawing.prototype.clear = function () {
+			while (this._el.hasChildNodes())
+				this._el.removeChild(this._el.lastChild);
+		};
+		return Drawing;
+	})();
+
+	var useSVG = document.documentElement.tagName.toLowerCase() === "svg";
+
+	// Drawing in DOM by using Table tag
+	var Drawing = useSVG ? svgDrawer : !_isSupportCanvas() ? (function () {
+		var Drawing = function (el, htOption) {
+			this._el = el;
+			this._htOption = htOption;
+		};
+
+		/**
+		 * Draw the QRCode
+		 *
+		 * @param {QRCode} oQRCode
+		 */
+		Drawing.prototype.draw = function (oQRCode) {
+            var _htOption = this._htOption;
+            var _el = this._el;
+			var nCount = oQRCode.getModuleCount();
+			var nWidth = Math.floor(_htOption.width / nCount);
+			var nHeight = Math.floor(_htOption.height / nCount);
+			var aHTML = ['<table style="border:0;border-collapse:collapse;">'];
+
+			for (var row = 0; row < nCount; row++) {
+				aHTML.push('<tr>');
+
+				for (var col = 0; col < nCount; col++) {
+					aHTML.push('<td style="border:0;border-collapse:collapse;padding:0;margin:0;width:' + nWidth + 'px;height:' + nHeight + 'px;background-color:' + (oQRCode.isDark(row, col) ? _htOption.colorDark : _htOption.colorLight) + ';"></td>');
+				}
+
+				aHTML.push('</tr>');
+			}
+
+			aHTML.push('</table>');
+			_el.innerHTML = aHTML.join('');
+
+			// Fix the margin values as real size.
+			var elTable = _el.childNodes[0];
+			var nLeftMarginTable = (_htOption.width - elTable.offsetWidth) / 2;
+			var nTopMarginTable = (_htOption.height - elTable.offsetHeight) / 2;
+
+			if (nLeftMarginTable > 0 && nTopMarginTable > 0) {
+				elTable.style.margin = nTopMarginTable + "px " + nLeftMarginTable + "px";
+			}
+		};
+
+		/**
+		 * Clear the QRCode
+		 */
+		Drawing.prototype.clear = function () {
+			this._el.innerHTML = '';
+		};
+
+		return Drawing;
+	})() : (function () { // Drawing in Canvas
+		function _onMakeImage() {
+			this._elImage.src = this._elCanvas.toDataURL("image/png");
+			this._elImage.style.display = "block";
+			this._elCanvas.style.display = "none";
+		}
+
+		// Android 2.1 bug workaround
+		// http://code.google.com/p/android/issues/detail?id=5141
+		if (this._android && this._android <= 2.1) {
+	    	var factor = 1 / window.devicePixelRatio;
+	        var drawImage = CanvasRenderingContext2D.prototype.drawImage;
+	    	CanvasRenderingContext2D.prototype.drawImage = function (image, sx, sy, sw, sh, dx, dy, dw, dh) {
+	    		if (("nodeName" in image) && /img/i.test(image.nodeName)) {
+		        	for (var i = arguments.length - 1; i >= 1; i--) {
+		            	arguments[i] = arguments[i] * factor;
+		        	}
+	    		} else if (typeof dw == "undefined") {
+	    			arguments[1] *= factor;
+	    			arguments[2] *= factor;
+	    			arguments[3] *= factor;
+	    			arguments[4] *= factor;
+	    		}
+
+	        	drawImage.apply(this, arguments);
+	    	};
+		}
+
+		/**
+		 * Check whether the user's browser supports Data URI or not
+		 *
+		 * @private
+		 * @param {Function} fSuccess Occurs if it supports Data URI
+		 * @param {Function} fFail Occurs if it doesn't support Data URI
+		 */
+		function _safeSetDataURI(fSuccess, fFail) {
+            var self = this;
+            self._fFail = fFail;
+            self._fSuccess = fSuccess;
+
+            // Check it just once
+            if (self._bSupportDataURI === null) {
+                var el = document.createElement("img");
+                var fOnError = function() {
+                    self._bSupportDataURI = false;
+
+                    if (self._fFail) {
+                        self._fFail.call(self);
+                    }
+                };
+                var fOnSuccess = function() {
+                    self._bSupportDataURI = true;
+
+                    if (self._fSuccess) {
+                        self._fSuccess.call(self);
+                    }
+                };
+
+                el.onabort = fOnError;
+                el.onerror = fOnError;
+                el.onload = fOnSuccess;
+                el.src = "data:image/gif;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO9TXL0Y4OHwAAAABJRU5ErkJggg=="; // the Image contains 1px data.
+                return;
+            } else if (self._bSupportDataURI === true && self._fSuccess) {
+                self._fSuccess.call(self);
+            } else if (self._bSupportDataURI === false && self._fFail) {
+                self._fFail.call(self);
+            }
+		};
+
+		/**
+		 * Drawing QRCode by using canvas
+		 *
+		 * @constructor
+		 * @param {HTMLElement} el
+		 * @param {Object} htOption QRCode Options
+		 */
+		var Drawing = function (el, htOption) {
+    		this._bIsPainted = false;
+    		this._android = _getAndroid();
+
+			this._htOption = htOption;
+			this._elCanvas = document.createElement("canvas");
+			this._elCanvas.width = htOption.width;
+			this._elCanvas.height = htOption.height;
+			el.appendChild(this._elCanvas);
+			this._el = el;
+			this._oContext = this._elCanvas.getContext("2d");
+			this._bIsPainted = false;
+			this._elImage = document.createElement("img");
+			this._elImage.alt = "Scan me!";
+			this._elImage.style.display = "none";
+			this._el.appendChild(this._elImage);
+			this._bSupportDataURI = null;
+		};
+
+		/**
+		 * Draw the QRCode
+		 *
+		 * @param {QRCode} oQRCode
+		 */
+		Drawing.prototype.draw = function (oQRCode) {
+            var _elImage = this._elImage;
+            var _oContext = this._oContext;
+            var _htOption = this._htOption;
+
+			var nCount = oQRCode.getModuleCount();
+			var nWidth = _htOption.width / nCount;
+			var nHeight = _htOption.height / nCount;
+			var nRoundedWidth = Math.round(nWidth);
+			var nRoundedHeight = Math.round(nHeight);
+
+			_elImage.style.display = "none";
+			this.clear();
+
+			for (var row = 0; row < nCount; row++) {
+				for (var col = 0; col < nCount; col++) {
+					var bIsDark = oQRCode.isDark(row, col);
+					var nLeft = col * nWidth;
+					var nTop = row * nHeight;
+					_oContext.strokeStyle = bIsDark ? _htOption.colorDark : _htOption.colorLight;
+					_oContext.lineWidth = 1;
+					_oContext.fillStyle = bIsDark ? _htOption.colorDark : _htOption.colorLight;
+					_oContext.fillRect(nLeft, nTop, nWidth, nHeight);
+
+					// 안티 앨리어싱 방지 처리
+					_oContext.strokeRect(
+						Math.floor(nLeft) + 0.5,
+						Math.floor(nTop) + 0.5,
+						nRoundedWidth,
+						nRoundedHeight
+					);
+
+					_oContext.strokeRect(
+						Math.ceil(nLeft) - 0.5,
+						Math.ceil(nTop) - 0.5,
+						nRoundedWidth,
+						nRoundedHeight
+					);
+				}
+			}
+
+			this._bIsPainted = true;
+		};
+
+		/**
+		 * Make the image from Canvas if the browser supports Data URI.
+		 */
+		Drawing.prototype.makeImage = function () {
+			if (this._bIsPainted) {
+				_safeSetDataURI.call(this, _onMakeImage);
+			}
+		};
+
+		/**
+		 * Return whether the QRCode is painted or not
+		 *
+		 * @return {Boolean}
+		 */
+		Drawing.prototype.isPainted = function () {
+			return this._bIsPainted;
+		};
+
+		/**
+		 * Clear the QRCode
+		 */
+		Drawing.prototype.clear = function () {
+			this._oContext.clearRect(0, 0, this._elCanvas.width, this._elCanvas.height);
+			this._bIsPainted = false;
+		};
+
+		/**
+		 * @private
+		 * @param {Number} nNumber
+		 */
+		Drawing.prototype.round = function (nNumber) {
+			if (!nNumber) {
+				return nNumber;
+			}
+
+			return Math.floor(nNumber * 1000) / 1000;
+		};
+
+		return Drawing;
+	})();
+
+	/**
+	 * Get the type by string length
+	 *
+	 * @private
+	 * @param {String} sText
+	 * @param {Number} nCorrectLevel
+	 * @return {Number} type
+	 */
+	function _getTypeNumber(sText, nCorrectLevel) {
+		var nType = 1;
+		var length = _getUTF8Length(sText);
+
+		for (var i = 0, len = QRCodeLimitLength.length; i <= len; i++) {
+			var nLimit = 0;
+
+			switch (nCorrectLevel) {
+				case QRErrorCorrectLevel.L :
+					nLimit = QRCodeLimitLength[i][0];
+					break;
+				case QRErrorCorrectLevel.M :
+					nLimit = QRCodeLimitLength[i][1];
+					break;
+				case QRErrorCorrectLevel.Q :
+					nLimit = QRCodeLimitLength[i][2];
+					break;
+				case QRErrorCorrectLevel.H :
+					nLimit = QRCodeLimitLength[i][3];
+					break;
+			}
+
+			if (length <= nLimit) {
+				break;
+			} else {
+				nType++;
+			}
+		}
+
+		if (nType > QRCodeLimitLength.length) {
+			throw new Error("Too long data");
+		}
+
+		return nType;
+	}
+
+	function _getUTF8Length(sText) {
+		var replacedText = encodeURI(sText).toString().replace(/\%[0-9a-fA-F]{2}/g, 'a');
+		return replacedText.length + (replacedText.length != sText ? 3 : 0);
+	}
+
+	/**
+	 * @class QRCode
+	 * @constructor
+	 * @example
+	 * new QRCode(document.getElementById("test"), "http://jindo.dev.naver.com/collie");
+	 *
+	 * @example
+	 * var oQRCode = new QRCode("test", {
+	 *    text : "http://naver.com",
+	 *    width : 128,
+	 *    height : 128
+	 * });
+	 *
+	 * oQRCode.clear(); // Clear the QRCode.
+	 * oQRCode.makeCode("http://map.naver.com"); // Re-create the QRCode.
+	 *
+	 * @param {HTMLElement|String} el target element or 'id' attribute of element.
+	 * @param {Object|String} vOption
+	 * @param {String} vOption.text QRCode link data
+	 * @param {Number} [vOption.width=256]
+	 * @param {Number} [vOption.height=256]
+	 * @param {String} [vOption.colorDark="#000000"]
+	 * @param {String} [vOption.colorLight="#ffffff"]
+	 * @param {QRCode.CorrectLevel} [vOption.correctLevel=QRCode.CorrectLevel.H] [L|M|Q|H]
+	 */
+	QRCode = function (el, vOption) {
+		this._htOption = {
+			width : 256,
+			height : 256,
+			typeNumber : 4,
+			colorDark : "#000000",
+			colorLight : "#ffffff",
+			correctLevel : QRErrorCorrectLevel.H
+		};
+
+		if (typeof vOption === 'string') {
+			vOption	= {
+				text : vOption
+			};
+		}
+
+		// Overwrites options
+		if (vOption) {
+			for (var i in vOption) {
+				this._htOption[i] = vOption[i];
+			}
+		}
+
+		if (typeof el == "string") {
+			el = document.getElementById(el);
+		}
+
+		if (this._htOption.useSVG) {
+			Drawing = svgDrawer;
+		}
+
+		this._android = _getAndroid();
+		this._el = el;
+		this._oQRCode = null;
+		this._oDrawing = new Drawing(this._el, this._htOption);
+
+		if (this._htOption.text) {
+			this.makeCode(this._htOption.text);
+		}
+	};
+
+	/**
+	 * Make the QRCode
+	 *
+	 * @param {String} sText link data
+	 */
+	QRCode.prototype.makeCode = function (sText) {
+		this._oQRCode = new QRCodeModel(_getTypeNumber(sText, this._htOption.correctLevel), this._htOption.correctLevel);
+		this._oQRCode.addData(sText);
+		this._oQRCode.make();
+		this._el.title = sText;
+		this._oDrawing.draw(this._oQRCode);
+		this.makeImage();
+	};
+
+	/**
+	 * Make the Image from Canvas element
+	 * - It occurs automatically
+	 * - Android below 3 doesn't support Data-URI spec.
+	 *
+	 * @private
+	 */
+	QRCode.prototype.makeImage = function () {
+		if (typeof this._oDrawing.makeImage == "function" && (!this._android || this._android >= 3)) {
+			this._oDrawing.makeImage();
+		}
+	};
+
+	/**
+	 * Clear the QRCode
+	 */
+	QRCode.prototype.clear = function () {
+		this._oDrawing.clear();
+	};
+
+	/**
+	 * @name QRCode.CorrectLevel
+	 */
+	QRCode.CorrectLevel = QRErrorCorrectLevel;
+})();
+
+;
+(() => {
+  const { byId, error, clear, onSubmit, copyButton } = lightningTools
+  const lookup = byId('step-one')
+  const details = byId('step-two')
+  const result = byId('result')
+  const intro = byId('intro')
+  const original = intro.textContent
+  const destination = byId('lnurl')
+  const amount = byId('amount')
+  const note = byId('note')
+  const code = byId('code')
+  const invoice = byId('invoice')
+  let pay
+
+  function show(step, description, focus) {
+    for (const section of [lookup, details, result]) section.hidden = section !== step
+    intro.textContent = description
+    focus.focus({ preventScroll: true })
+    if (focus.getBoundingClientRect().bottom > window.innerHeight) focus.scrollIntoView({ block: 'center' })
+  }
+
+  async function request(post, data) {
+    const response = await post('getLnurl', new URLSearchParams(data))
+    const value = await response.json()
+    if (!value || value.error || value.status === 'ERROR') {
+      error(value?.error || value?.reason || 'Couldn’t retrieve the invoice. Try again.')
+      return null
+    }
+    return value
+  }
+
+  onSubmit(lookup, 'Looking up…', async post => {
+    let address = destination.value.trim().replace(/^lightning:/i, '')
+    const glitch = /^(?:glitch|glitch@entropy\.site)$/i.test(address)
+    if (glitch) address = 'glitch@entropy.site'
+    if (!/^[^\s@/?#]+@[^\s@/?#]+$/.test(address) && !/^lnurl1[a-z0-9]+$/i.test(address)) {
+      return error('Enter a Lightning address or a code starting with lnurl1.', destination)
+    }
+
+    const data = await request(post, { action: 'init', lnurlp: address })
+    if (data === null) return
+    if (!data.callback || !Number.isFinite(data.minSendable) || !Number.isFinite(data.maxSendable)) {
+      return error('No payment details found. Check the address or scan the code again.', destination)
+    }
+
+    let metadata
+    try { metadata = JSON.parse(data.metadata) } catch { metadata = [] }
+    const find = type => Array.isArray(metadata) && metadata.find(row => row?.[0] === type)?.[1]
+    const recipient = find('text/identifier') || find('text/email') || address
+    const description = find('text/plain') || recipient
+    const comments = Math.max(0, parseInt(data.commentAllowed, 10) || 0)
+    const min = Math.max(1, Math.ceil(data.minSendable / 1000))
+    const max = Math.floor(data.maxSendable / 1000)
+    if (max < min) return error('This address can’t accept a whole sat. Try another address.')
+    pay = { callback: data.callback, glitch, min, max }
+
+    details.reset()
+    amount.min = min
+    amount.max = max
+    if (glitch || min === max) amount.value = min
+    byId('limits').textContent = min === max ? 'Fixed amount' :
+      min.toLocaleString() + ' to ' + max.toLocaleString() + ' sats'
+    amount.readOnly = min === max
+    byId('glitch').hidden = !glitch
+    byId('my-note').hidden = !comments || glitch || /@pbhackathon\.com$/i.test(recipient)
+    note.maxLength = comments
+    show(details, glitch ? 'Send a glitch code.' : description, amount)
+  })
+
+  onSubmit(details, 'Getting invoice…', async post => {
+    const sats = amount.valueAsNumber
+    if (!Number.isSafeInteger(sats) || sats < pay.min || sats > pay.max) {
+      return error('Enter a whole number within the allowed range.', amount)
+    }
+    if (pay.glitch && !code.value.trim()) return error('Enter a glitch code.', code)
+    const callback = new URL(pay.callback)
+    const comment = pay.glitch ? code.value.trim() + ',' + byId('name').value.trim() :
+      byId('my-note').hidden ? '' : note.value.trim()
+    callback.searchParams.set('amount', String(sats * 1000))
+    callback.searchParams.set('comment', comment)
+
+    const data = await request(post, { action: 'callback', callback: callback.href })
+    if (data === null) return
+    if (typeof data.pr !== 'string' || !data.pr) return error('No invoice returned. Try again.')
+    invoice.value = data.pr
+    byId('lightning-link').tabIndex=0
+    const qr = byId('qrcode')
+    qr.replaceChildren()
+    try {
+      new QRCode(qr, { text: invoice.value, correctLevel: QRCode.CorrectLevel.M, useSVG: true })
+    } catch {
+      qr.textContent = 'Open in wallet ↗'
+    }
+    show(result, 'Sample invoice for ' + sats.toLocaleString() + (sats === 1 ? ' sat.' : ' sats.') + ' No payment is possible.', byId('lightning-link'))
+  })
+
+  function reset() {
+    clear()
+    invoice.value = ''
+    byId('qrcode').replaceChildren()
+    byId('lightning-link').removeAttribute('href')
+    show(lookup, original, destination)
+    destination.select()
+    const url = new URL(location.href)
+    if (url.searchParams.has('user')) {
+      url.searchParams.delete('user')
+      history.replaceState(null, '', url.href)
+    }
+  }
+
+  byId('back').onclick = reset
+  byId('again').onclick = () => {
+    if (!pay.glitch) return reset()
+    clear()
+    code.value = ''
+    show(details, 'Send a glitch code.', code)
+  }
+  invoice.onclick = () => invoice.select()
+  copyButton(byId('copy-invoice'), invoice)
+
+  // Load the scanner only when requested. Cancel also covers a pending permissions prompt.
+  const dialog = byId('camera')
+  const status = byId('camera-status')
+  const scan = byId('scan-btn')
+  scan.onclick = () => {status.textContent = 'This offline preview uses typed addresses. Camera scanning is available in the full version.';dialog.showModal()}
+  const initial = new URLSearchParams(location.search).get('user')
+  if (initial) {
+    destination.value = initial
+    lookup.requestSubmit()
+  }
+})()
+</script></body></html>

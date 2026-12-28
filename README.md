@@ -1,0 +1,39 @@
+# D++ website
+
+The D++ homepage, Power On intro and 27 project pages. This is a draft. The
+project tools use preview data. Payment handling, Lightning addresses and
+NIP-05 stay with the existing service.
+
+## Run locally
+
+Use Node.js 24. Run `npm ci`, `npm run build` and `npm test`. Serve `dist` on
+loopback, for example with `python -m http.server 8080 --bind 127.0.0.1 --directory dist`.
+A static server omits Vercel's preview gate. Use `/?skip` to skip the intro
+locally. On Vercel, `/skip` opens the same page with autoplay off.
+
+## Edit the site
+
+- `site/home.html` contains the homepage, project index and styles.
+- `site/router.js`, `site/search.js` and `site/ticker.js` handle navigation,
+  search and the network ticker. The ticker can use saved values offline.
+- `site/projects/` holds each project document. The build embeds its
+  full-size illustration in a text file, fetched on selection and loaded
+  into the sandboxed project frame. The index loads separate thumbnails.
+- `intro/score.js` controls timing. The WebGL player and its Three.js
+  dependency are bundled locally. Browsers without WebGL 2 request
+  `/dplus-frames.html` on demand. To update the recording after changing
+  the 3D scene, install Chrome and Playwright locally, run
+  `node intro/render-sequence.cjs` and rebuild.
+
+## Preview deployment
+
+The Vercel project runs `npm run build` and serves only `dist`. Keep
+`DPLUS_PREVIEW_PASSWORD` set as a sensitive server-side variable on both
+Production and Preview. A missing value blocks access. To rotate the
+password, change the variable and redeploy. Sessions last seven days and
+are scoped to one host. Older deployments retain the values used when
+they were built.
+
+The password protects the deployed draft. The GitHub source and artwork
+are public. Keep credentials, development exports and any private work out
+of this repository. Leave the existing live domains in place until launch.

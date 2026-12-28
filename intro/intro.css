@@ -1,0 +1,182 @@
+/* A translated footer must not extend the page. Keep short screens scrollable
+   while the build runs, then restore the normal blue scrollbar. */
+html[data-boot]{scrollbar-width:none}
+html[data-boot]::-webkit-scrollbar{display:none;width:0;height:0}
+[data-boot] #outer>footer{overflow:clip}
+[data-boot] [data-page=home] {position:relative;isolation:isolate;overflow:clip}
+#motion-skip{display:none}
+#motion-replay{display:none}
+@media screen{
+  html:not([data-boot]) body[data-view=home] #motion-replay{
+    display:inline-flex;align-items:center;justify-content:center;min-width:44px;white-space:nowrap
+  }
+  #motion-replay svg{height:1.08em;width:1.08em;flex:none}
+  @media(min-width:34rem){
+    body[data-view=home] footer .rail{position:relative}
+    #motion-replay{position:absolute;left:50%;transform:translateX(-50%)}
+  }
+  @media(max-width:25rem){#motion-replay .suffix{display:none}}
+  @media(max-width:21rem){#motion-replay .word{display:none}}
+}
+[data-boot][data-suspended] header :is(.logo,nav[aria-label="Main"],.second),
+[data-boot][data-suspended] .monitor *{animation-play-state:paused!important}
+@media screen{
+  [data-boot] #motion-skip{
+    display:flex;position:fixed;z-index:6;align-items:center;justify-content:center;
+    min-height:44px;right:max(var(--gutter),(100vw - var(--measure))/2,env(safe-area-inset-right));
+    bottom:calc(var(--tray,0px) + max(.52rem,env(safe-area-inset-bottom)));
+    font:600 clamp(.83rem,1vw,.94rem)/1 var(--mono);color:var(--ultra)
+  }
+  #motion-skip span{
+    display:inline-flex;align-items:center;gap:.46em;min-height:2.25em;
+    padding:0 .67em 0 .85em;background:var(--paper);border:1px solid currentColor;border-radius:3px
+  }
+  #motion-skip svg{width:1.05em;height:1.05em}
+  #motion-skip:is(:hover,:focus-visible,:active) span{background:var(--ultra);border-color:var(--ultra);color:var(--beam)}
+  [data-boot] #outer>footer a[href="#entropy"]{visibility:hidden}
+}
+[data-build-stage]{display:none;position:absolute;inset:0;pointer-events:none;z-index:1;overflow:clip}
+[data-build-stage] canvas{height:100%;width:100%;display:block}
+[data-boot] [data-build-stage]{display:block;contain:layout paint}
+[data-boot] [data-build-stage] canvas{will-change:transform}
+[data-boot] .computer>.mouse-cord{will-change:transform}
+[data-boot] .computer .monitor{will-change:transform}
+[data-boot] .computer .glint{will-change:transform}
+[data-boot] .crt-set .press-surface{will-change:transform}
+[data-boot] [data-build-stage][hidden]{visibility:hidden}
+[data-boot] [data-page=home] .crt-set:not([data-fit=ready]){visibility:hidden}
+[data-boot] [data-fit=case] .computer>.mouse-cord{visibility:visible}
+.press-surface{position:absolute;pointer-events:none;inset:62.998405% 0 auto;width:100%;height:auto}
+.crt-set{user-select:none;-webkit-touch-callout:none}
+/* Give small screens a full tap target above the last row of keys. */
+.crt-set .crt-power{
+  --lift:max(0px,22px - 5.3cqi);
+  transform:translate(-50%,calc(-50% - var(--lift)))
+}
+.crt-set .crt-power:is(:hover,:focus-visible,:active){color:white;background:transparent}
+.crt-set .crt-power svg{
+  scale:1;
+  translate:calc(.63796cqi * var(--switch-travel,0)) calc(var(--lift) - .47847cqi * var(--switch-travel,0))
+}
+.crt-set .crt-power:active svg{scale:1}
+[data-boot] [data-build-stage]{container-type:size}
+.chip-cover{display:none;position:absolute;top:50%;left:50%;translate:-50% -50%;
+  width:min(100cqh,104.444444cqw);aspect-ratio:1;background-size:100% 100%}
+[data-boot=loading] .chip-cover,[data-boot] [data-build-stage]:is([data-start],[data-wait]) .chip-cover{display:block}
+[data-boot] [data-build-stage]:is([data-start],[data-wait]) canvas{opacity:0}
+.enamel{position:absolute;inset:0;will-change:transform;animation:dplus-pulse .96s cubic-bezier(.33,0,.67,1) infinite}
+.enamel svg{display:block;width:100%;height:100%}
+[data-suspended] .enamel{animation-play-state:paused}
+[data-arrival][data-boot] header .logo{animation:dplus-draw .48s .03s cubic-bezier(.2,.72,.3,1) backwards}
+[data-arrival][data-boot] header nav[aria-label="Main"]{animation:dplus-nav .39s .11s ease-out backwards}
+[data-arrival][data-boot] header .second{animation:dplus-draw .48s .18s cubic-bezier(.2,.72,.3,1) backwards}
+@keyframes dplus-draw{from{clip-path:inset(0 100% 0 0);opacity:0}to{clip-path:inset(0);opacity:1}}
+@keyframes dplus-nav{from{transform:translateY(-9px);opacity:0}}
+[data-boot] .opening{position:relative;z-index:2}
+[data-boot=loading] :is([data-page=home] .crt-set,[data-page=home] .opening,#outer > footer .rail){opacity:0}
+[data-boot] [data-page=home] .crt-set:not([data-interactive]){pointer-events:none}
+[data-boot] [data-page=home] .opening:not([data-visible]){pointer-events:none}
+[data-boot=building] .computer .monitor *{animation:none!important}
+/* The opaque CRT glass hides the prepainted signal until power-on. */
+[data-boot=building] .monitor{z-index:-1}
+[data-boot] .boot-glow i {will-change:transform}
+/* Unlit lens on the same 1254-unit face as mold.js. Reflected light stays
+   on the curved glass even with the emitter off. */
+.crt-set .computer::after{
+  left:57.5925%;top:69.54386%;width:9.77033%;
+  background:
+    radial-gradient(ellipse 4.4% 3.5% at 44% 42%,#fff 28%,#fafff5d9 57%,transparent),
+    radial-gradient(ellipse 1.8% 1.8% at 55% 40%,#fff 24%,transparent),
+    radial-gradient(ellipse 10% 5% at 53% 61%,#edffbdbd,transparent),
+    radial-gradient(ellipse 17% 13% at 49% 44%,#eeffef9e,transparent),
+    radial-gradient(circle closest-side,#a4c993 0%,#85ab7e 23%,#628964 31%,#3c544e 35%,
+      #626b87 37%,#e7ecff 40%,#a5a5cf 44%,#a5a5cfac 52%,transparent 74%)
+}
+[data-boot=building] .computer::after{opacity:1}
+[data-boot=lit] .computer::after{opacity:var(--lens-off,0)}
+[data-boot] .computer .g1{transform:scale(var(--gleam-a,0))}
+[data-boot] .computer .g2{transform:scale(var(--gleam-b,0))}
+[data-boot] .computer::after{transition:none}
+[data-boot] .opening .actions .primary{transform-origin:50% 100%}
+[data-boot] .opening h1{position:relative}
+/* A single sheet behind both faces, sized to the ink of the greeting.
+   Keep the H on its existing alignment with the copy and button. */
+@media screen and (min-width:60.01rem) and (hover:hover) and (pointer:fine){
+  [data-page=home] .opening h1{
+    position:relative;
+    isolation:isolate;
+    width:max-content;
+  }
+  [data-page=home] .opening h1::before{
+    content:"";
+    position:absolute;
+    z-index:-1;
+    inset:-.06em -.085em -.022em -.077em;
+    background:var(--beam);
+    pointer-events:none;
+  }
+}
+.boot-glow{position:absolute;inset:0;pointer-events:none;z-index:3}
+.boot-glow i{position:absolute;display:block;background:white;aspect-ratio:1;width:9.5%;clip-path:polygon(50% 0,56% 38%,62% 44%,100% 50%,62% 56%,56% 62%,50% 100%,44% 62%,38% 56%,0 50%,38% 44%,44% 38%)}
+#motion-deck {display:none}
+body[data-view=home]:has(#motion-deck) #outer {min-height:calc(100svh - 6rem)}
+body[data-view=home]:has(#motion-deck) #outer>footer{display:none}
+body[data-view=home] #motion-deck{
+  color:var(--ultra);background:var(--paper);display:grid;align-items:center;
+  grid-template-columns:auto minmax(15rem,1fr) minmax(11rem,20rem);
+  gap:clamp(1rem,2.7vw,3.5rem);min-height:6rem;
+  padding:.7rem max(var(--gutter), (100vw - var(--measure)) / 2);
+  border-top:1px solid var(--hair);position:sticky;bottom:0;z-index:5;
+  font:600 .95rem/1.2 var(--mono)
+}
+#motion-deck button,#motion-deck select {min-height:2.75rem;display:inline-flex;align-items:center;justify-content:center}
+#motion-deck select {background:transparent;color:inherit;font:inherit;width:4.3em;height:44px;box-shadow:none;padding:0 .25em;flex:none;border:none;cursor:pointer}
+.take-picker,.transport{display:flex;align-items:center}
+.take-picker{border:1px solid var(--ultra);border-radius:4px;overflow:hidden}
+.take-picker button{padding:0 1em;flex:auto;white-space:nowrap;transition:none}
+.take-picker [aria-pressed=true]{background:var(--ultra);color:white}
+.take-picker button:hover,#motion-deck .transport button:hover{color:var(--ink);background:var(--beam)}
+.take-picker button:disabled{color:inherit;opacity:.48;background:none;cursor:default}
+.take-picker button:focus-visible{outline-offset:-4px}
+.transport button{flex:none;width:2.65rem;border-radius:3px}
+.transport output{flex:none;min-width:4.4em;white-space:nowrap}
+.transport svg{width:1.35rem}
+#shuttle {appearance:none;flex:1;width:auto;min-width:2rem;min-height:0;height:44px;border:none;padding:0;margin:0 1rem 0 .65rem;box-shadow:none;background:linear-gradient(90deg,var(--ultra) var(--played,0%),#c3c4ed var(--played,0%)) center/100% 4px no-repeat;cursor:ew-resize;touch-action:pan-y}
+#shuttle::-webkit-slider-thumb{appearance:none;width:14px;height:20px;background:var(--beam);border:2px solid var(--ultra);border-radius:2px}
+#shuttle::-moz-range-thumb{width:12px;height:17px;background:var(--beam);border:2px solid var(--ultra);border-radius:2px}
+.bench-note{display:grid;gap:.24rem}
+#motion-deck #component{font-weight:bold;width:10.2em;line-height:1.25;min-height:1.65rem;height:1.65rem;margin-left:-.25em}
+#motion-deck #component:hover{background:var(--beam);color:var(--ink)}
+.bench-note{grid-template-rows:1.65rem 2.35rem}
+.bench-note span{font:400 .94rem/1.23 Arial,sans-serif;color:var(--ink);text-wrap:balance}
+@media(max-width:68rem){
+  body[data-view=home] #motion-deck{grid-template-columns:auto 1fr;font-size:.87rem;gap:.6rem}
+  .bench-note{display:none}
+  .take-picker button{padding-inline:.68em}
+}
+@media(max-width:46rem){
+  .take-picker button{padding-inline:.4em;font-size:clamp(.72rem,3.51vw,.87rem)}
+  body[data-view=home]:has(#motion-deck) #outer{min-height:calc(100svh - 7rem)}
+  body[data-view=home]:has(#motion-deck) main[data-page=home] .spread{padding-block:1rem;gap:1.1rem}
+  body[data-view=home]:has(#motion-deck) main[data-page=home] .object-holder{max-width:31svh}
+  body[data-view=home]:has(#motion-deck) .opening .intro{margin-block:.75rem 1.05rem}
+  body[data-view=home] #motion-deck{grid-template-columns:minmax(0,1fr);gap:.1rem;padding-block:.45rem max(.45rem,env(safe-area-inset-bottom))}
+  .take-picker,.transport{min-width:0}
+  #motion-deck #shuttle{width:0}
+  #motion-deck .transport button{width:2.35rem}
+  .transport output{min-width:4.2em}
+  #shuttle{margin-inline:.4rem .75rem}
+}
+@media(max-width:46rem) and (max-height:46rem){
+  body[data-view=home]:has(#motion-deck) main[data-page=home] .spread{padding-block:.65rem;gap:.72rem}
+  body[data-view=home]:has(#motion-deck) main[data-page=home] .object-holder{max-width:clamp(8rem,100svh - 30rem,28svh)}
+  body[data-view=home]:has(#motion-deck) .opening .intro{margin-block:.56rem .78rem}
+}
+@media(max-width:22rem){
+  .take-picker button{padding-inline:.26em}
+  .transport output{font-size:.74rem}
+}
+@media print{
+  [data-build-stage],#motion-deck{display:none!important}
+  [data-page=home] :is(.opening,.crt-set,.opening *){opacity:1!important;transform:none!important;clip-path:none!important}
+}
