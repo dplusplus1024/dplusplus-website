@@ -254,8 +254,14 @@ export function* prepare(canvas){
 
 function contactShadow(kit,parent,width=495,depth=495){
   const map=kit.painted(512,512,(c,w,h)=>{
-    c.filter='blur(31px)';c.fillStyle='#411376'
-    c.fillRect(86,92,344,328)
+    if('filter' in c){
+      c.filter='blur(31px)';c.fillStyle='#411376'
+      c.fillRect(86,92,344,328)
+    }else{
+      // Safari without Canvas 2D filters would leave a hard-edged rectangle.
+      c.shadowColor='#411376';c.shadowBlur=62;c.shadowOffsetX=w
+      c.fillRect(86-w,92,344,328)
+    }
   })
   const s=kit.mesh(parent,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}),new T.PlaneGeometry(width,depth),8,-6,-5)
   s.rotation.x=-Math.PI/2

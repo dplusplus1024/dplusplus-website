@@ -50,6 +50,9 @@ body[data-view=home] #outer>footer .footer-social{display:none}
   #motion-skip:is(:hover,:focus-visible,:active) span{background:var(--ultra);border-color:var(--ultra);color:var(--beam)}
 }
 [data-build-stage]{display:none;position:absolute;inset:0;pointer-events:none;z-index:1;overflow:clip}
+.desk-shadow{position:absolute;inset:0;visibility:visible;pointer-events:none}
+.desk-shadow canvas{position:absolute;pointer-events:none}
+.desk-shadow + .computer .hardware{filter:none}
 .hardware>canvas{display:none;position:absolute;pointer-events:none}
 [data-boot] .crt-set:not([data-fit=ready]) .computer{overflow:visible}
 [data-boot] .crt-set:is([data-fit=parts],[data-fit=case]) .hardware{visibility:visible}

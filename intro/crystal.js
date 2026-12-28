@@ -31,7 +31,7 @@ const aperture='M 325 222 Q 283 219 280 254 Q 271 445 280 631 Q 281 665 306 669 
 const switchContour='M 808 839 L 868 842 Q 883 843 882 858 L 882 918 Q 882 934 867 933 L 809 930 Q 795 929 796 915 L 796 852 Q 795 839 808 839 Z'
 const mouseOutline='M 1114 958 Q 1167 956 1199 988 Q 1218 1004 1215 1068 L 1164 1154 Q 1136 1199 1034 1187 Q 972 1178 974 1132 Q 971 1092 985 1065 L 1037 985 Q 1053 959 1114 958 Z'
 
-export {switchContour,mouseOutline}
+export {switchContour,mouseOutline,seat}
 
 // Most of the apparent color lives on the material at rest. Polished edges,
 // molded posts and interference highlights become visible as the parts move.

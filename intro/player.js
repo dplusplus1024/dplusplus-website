@@ -2,6 +2,7 @@ import {pinPose,projectPulse,sway} from './pin-pulse.js'
 import {production,prepare,ease,ramp,groundWeight} from './motion.js'
 import {baked} from './baked.js'
 import {pressControls} from './press.js'
+import {deskShadow} from './desk-shadow.js'
 import {beats,mixes,gestures,stops,firstCut} from './score.js'
 
 const $=s=>document.querySelector(s)
@@ -59,7 +60,9 @@ glow.className='boot-glow'
 glow.ariaHidden='true'
 glow.innerHTML=glints.map(([x,y])=>'<i style="left:'+x*100+'%;top:'+y*100+'%"></i>').join('')
 const cable=machine.querySelector('.mouse-cord')
-const length=cable.querySelector('#cord-path').getTotalLength()
+const cordPath=cable.querySelector('#cord-path')
+const length=cordPath.getTotalLength()
+const paintDesk=deskShadow(shell,cordPath)
 const hardware=machine.querySelector('.hardware')
 const gems=[machine.querySelector('.g1'),machine.querySelector('.g2')]
 const art=hardware.querySelector('.keepsake')
@@ -115,7 +118,9 @@ function labelSwitch(on){
     powerButton.setAttribute('aria-label',label)
   }
 }
-function groundShadow(weight){
+function groundShadow(t){
+  if(paintDesk)return paintDesk(t,take,size)
+  const weight=groundWeight(t)
   if(lastGround===weight)return
   hardware.style.filter=weight===0?'none':''
   lastGround=weight
@@ -141,8 +146,7 @@ function reveal(t){
     powerButton.style.opacity=fit==='case'?String(ease(handoff,0,.09)):''
     art.style.opacity=fit==='case'?String(ease(handoff,.09,.18)):''
   }
-  // The cord, animated parts and interactive artwork always cast one shadow.
-  groundShadow(groundWeight(t))
+  groundShadow(t)
   if(shell.dataset.fit!==fit)shell.dataset.fit=fit
   if(stage.hidden!==(fit==='ready'))stage.hidden=fit==='ready'
   shell.toggleAttribute('data-interactive',t>=beats.switch[1])
@@ -257,7 +261,7 @@ function finish(){
   opening.removeAttribute('data-visible')
   glow.remove()
   art.style.opacity=powerButton.style.opacity=''
-  groundShadow(1)
+  groundShadow(beats.end)
   delete shell.dataset.fit
   shell.removeAttribute('data-warming')
   switchTravel(0)

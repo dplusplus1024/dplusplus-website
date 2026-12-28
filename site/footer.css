@@ -2,7 +2,8 @@
 footer { background:var(--paper); }
 /* Request the bold face explicitly on touch devices, including iOS. */
 @media (any-pointer: coarse) {
-  footer .rail a { font-weight: 700; }
+  footer .rail :is(a,button) { font-weight: 700; }
+  footer #motion-replay svg { stroke-width: 2.6; }
 }
 /* Draw a single rule through the gaps between text, heart and arrow. */
 footer .rail :is(a,button) { position:relative; }
