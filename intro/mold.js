@@ -131,6 +131,26 @@ export function moldKit(k,image){
           if(keyTop>.5 && keyTravel<.875)ink.rgb=vec3(.39,.31,.34);
           if(zone>=4. && keyTravel<.89)painted=0.;
         }
+        // Q through Backspace sit just below this sloping strip of clean case
+        // colour. Continue it under the caps so the bare case shows no keys
+        // and the back rail is already in place when the tray slides in.
+        float railY=897.+.0765*xy.x;
+        float below=xy.y-railY;
+        if((zone==5. || (zone==2. && below>0.)) && below<24.){
+          vec3 rail=ink.rgb;
+          if(below>0.){
+            vec3 strip=texture2D(surface,vec2(xy.x,1254.-railY)/1254.).rgb;
+            if(zone==5.){
+              // Match the two reflections exposed by a key press in press.js.
+              float d=xy.y-(902.16+.0785*xy.x);
+              float glint=1.-smoothstep(0.,2.,min(abs(d),abs(d-9.2)));
+              strip+=vec3(.15,.11,.13)*glint;
+            }
+            rail=mix(rail,strip,smoothstep(0.,3.,below)*(1.-smoothstep(944.,948.,xy.x)));
+          }
+          if(zone==2.)ink.rgb=rail;
+          else edge=mix(edge,rail,1.-smoothstep(14.,24.,below));
+        }
         vec3 color=mix(edge,ink.rgb,painted*ink.a);
         if(zone==2. && distance(xy,vec2(722.21,872.08))<45.34){
           // Same unlit glass, silver seat and reflections as .computer::after.

@@ -35,7 +35,7 @@ export function typeCell(rows,key){
     const command=rows[first].start?input.trim().toLowerCase():null
     // Enter just after an automatic line wrap starts on that empty line.
     if(!row.cells.length)rows.pop()
-    if(command==='exit'){
+    if(command==='exit'||command==='bye'){
       rows.length=0
       return
     }
@@ -151,7 +151,9 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     const marker='\u200b'
     pad.value=marker
     pad.addEventListener('input',e=>{
-      if(e.isComposing)return
+      // WebKit can send a trailing input event to the detached keyboard
+      // after a pasted command closes DOS or launches a game.
+      if(e.isComposing||e.currentTarget!==pad)return
       const text=pad.value.replace(marker,'')
       pad.value=marker
       if(!ready())return
@@ -220,6 +222,8 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     if(machine.dataset.power==='off')return close()
     if(!ready())return
     const key=event.detail&&keyAt?.(event)
+    // Only idle clicks reach the screensaver. The mouse still depresses on
+    // pointerdown, independently of what is running on the computer.
     if(!key&&!rows.length)return
     event.stopImmediatePropagation()
     const touch=event.pointerType==='touch'||matchMedia('(pointer: coarse)').matches
@@ -227,7 +231,6 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       // A drag can end over the case or keyboard. It's still a game input.
       if(event.detail&&game.fromGlass)return
       if(key)type(key)
-      else if(!event.detail||!onGlass(event))returnToPrompt()
       return
     }
     if(!key&&event.detail&&onGlass(event)){
@@ -239,7 +242,6 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       type(key)
       if(rows.length&&!game&&!chat?.paging)touchKeyboard()
     }else if(key)type(key)
-    else close()
   },true)
   // Keep the current image in the glass during the power-off collapse.
   power.addEventListener('click',()=>{

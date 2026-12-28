@@ -45,8 +45,17 @@ test('old text scrolls out of memory and only the current line can launch a demo
   assert.equal(enter(rows,'hEaRt.ExE'),'heart')
   enter(rows,'cls')
   assert.deepEqual(lines(rows),[prompt])
-  enter(rows,'exit')
-  assert.deepEqual(rows,[])
+})
+
+test('exit and bye leave the prompt only as complete commands',()=>{
+  for(const command of ['exit','EXIT','bye','  ByE ']){
+    const rows=[]
+    enter(rows,'ls')
+    enter(rows,command)
+    assert.deepEqual(rows,[])
+    enter(rows,'goodbye')
+    assert.equal(lines(rows).at(-1),prompt)
+  }
 })
 
 test('the directory lists only the built-in apps and accepts their short names',()=>{

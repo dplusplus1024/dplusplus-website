@@ -417,7 +417,6 @@ main:not([data-page="index"]) .intro, .bio p { max-width:34ch; line-height:1.42;
 .keepsake { display:block; width:100%; height:auto; pointer-events:none; user-select:none; }
 .telephone .keepsake { filter:hue-rotate(var(--hue,0deg)); transition:filter .38s ease-out; }
 .computer:focus { outline:none; }
-.computer:focus-visible:not([data-typing]) .glass-focus { stroke:var(--beam); }
 .telephone:focus-visible { outline:2px dashed var(--ultra); outline-offset:5px; }
 .glint {
   position:absolute; width:8%; aspect-ratio:1; background:white;
@@ -777,7 +776,6 @@ html:has(#network-panel[open]) { overflow:hidden; }
     </g>
     <path class="lines" fill="url(#crt-lines)" d="M0 -12H320V252H0Z"/>
     <path class="roll" fill="url(#crt-roll)" d="M0 -84H320V0H0Z"/>
-    <use class="glass-focus" href="#glass-edge" fill="none" stroke-width="6"/>
   </g>
 </svg>
 
