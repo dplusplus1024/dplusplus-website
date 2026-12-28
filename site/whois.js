@@ -108,10 +108,6 @@
    [0,...bounds],[.13,467,318,-29,.973],[.36,407,352,-36,.98],
    [.62,537,268,-19,.96],[.84,390,347,-40,.96],[1.07,540,267,-20,.96],
    [1.31,403,337,-37,.97],[1.58,496,294,-24,.99],[1.89,457,317,-30,1],[2.28,...bounds]]
-  // A smaller one-time rock on reduced-motion displays. Use the same path
-  // for the glass and the charms' acceleration so they stay in sync.
-  const gentle=jolt.map(([t,...pose])=>[t,...pose.map((v,i)=>mix(bounds[i],v,.32))])
-  let swing=jolt
   const tokens=[
    new Path2D('M0 -13 C-28 -45 -56 -5 0 31 C56 -5 28 -45 0 -13Z'),
    new Path2D('M0 -32L9 -11L31 -9L15 6L19 29L0 17L-20 29L-16 6L-31 -9L-9 -11Z'),
@@ -180,14 +176,14 @@
    // Lift the resting pieces off the rim as the handle changes direction.
    if(i===45 || i===101) {
      for(const p of pieces){
-       const kick = (350+Math.random()*220)*(swing===gentle?.5:1)
+       const kick = 350+Math.random()*220
        p.vx+=kick*.44+Math.random()*250-125
        p.vy-=kick*.88
        p.rate+=Math.random()*12-6
      }
    }
-   const [x,y,a]=track(t,swing)
-   const [x0,y0]=track(t-step,swing),[x1,y1]=track(t+step,swing)
+   const [x,y,a]=track(t,jolt)
+   const [x0,y0]=track(t-step,jolt),[x1,y1]=track(t+step,jolt)
    const [ax,ay]=turn(-.78*(x1-2*x+x0)/(step*step),950-.78*(y1-2*y+y0)/(step*step),-a*D)
    for(const p of pieces){
      p.vx=clamp(p.vx*.995+ax*step,-1310,1310);p.vy=clamp(p.vy*.995+ay*step,-1310,1310)
@@ -216,8 +212,8 @@
    }
   }
   function shake(t){
-   pose(...track(t,swing))
-   const wobble=pop(t,.17,.46,1.31,2.27)*(swing===gentle?.32:1)
+   pose(...track(t,jolt))
+   const wobble=pop(t,.17,.46,1.31,2.27)
    logo(1-.115*wobble,Math.sin(14*t)*6*wobble,Math.sin(14*t)*10*wobble,-Math.sin(14*t)*10*wobble,ramp(t,2.96,3.58))
    for(const q of pieces)charm(q)
    for(let i=0;i<5;i++){
@@ -267,11 +263,10 @@
     frame=requestAnimationFrame(tick)
   }
 
-  function play(path=jolt){
+  function play(){
     if(!ready || !visible())return
     // Accept another tap even while the last reflections are settling.
     pause()
-    swing=path
     lastStep=0
     elapsed=0
     btn.setAttribute('data-playing','')
@@ -313,7 +308,7 @@
     stop()
     btn.toggleAttribute('data-ready',true)
     pending=false
-    play(reduced.matches?gentle:jolt)
+    play()
   }
 
   new ResizeObserver(()=>{
@@ -321,7 +316,7 @@
     resize()
     if(!frame)draw(duration)
   }).observe(btn)
-  btn.addEventListener('click',()=>play())
+  btn.addEventListener('click',play)
   // A link to the current page scrolls up without firing hashchange.
   for(const link of document.querySelectorAll('a[href="#whois"]')){
     link.addEventListener('click',e=>{
