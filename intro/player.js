@@ -127,18 +127,21 @@ function reveal(t){
     decoding=true
     art.decode?.().catch(()=>{})
   }
+  if(fit==='case'||shell.dataset.fit==='case'){
+    hardware.style.opacity=powerButton.style.opacity=fit==='case'?String(ease(t,beats.docked,beats.docked+.18)):''
+  }
   if(shell.dataset.fit!==fit)shell.dataset.fit=fit
   if(stage.hidden!==(fit==='ready'))stage.hidden=fit==='ready'
   shell.toggleAttribute('data-interactive',t>=beats.switch[1])
-  // Use the existing rest to rasterize the signal and the moving key. Rewind
-  // before contact so neither the power stroke nor the first CRT frame stalls.
+  // Prepare only the CRT during the hold. Leave the original switch face
+  // untouched until the physical press begins.
   const warming=!deck&&fit==='ready'&&t<beats.switch[0]-.32
   if(warming!==shell.hasAttribute('data-warming')){
     shell.toggleAttribute('data-warming',warming)
     if(!warming)for(const a of monitor.getAnimations({subtree:true}))a.currentTime=0
   }
   const press=ramp(t,...beats.switch)
-  switchTravel(warming?.5:press>0&&press<1?Math.sin(Math.PI*press)**2:0)
+  switchTravel(press>0&&press<1?Math.sin(Math.PI*press)**2:0)
   if(fit==='parts'){if(!glow.hidden)glow.hidden=true;return}
   // The CRT lights first. The two case stars settle as the other sparks fly out.
   const sincePower=t-beats.power
@@ -240,6 +243,7 @@ function finish(){
   delete doc.dataset.suspended
   opening.removeAttribute('data-visible')
   glow.remove()
+  hardware.style.opacity=powerButton.style.opacity=''
   delete shell.dataset.fit
   shell.removeAttribute('data-warming')
   switchTravel(0)

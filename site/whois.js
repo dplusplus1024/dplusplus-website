@@ -226,7 +226,7 @@
    sparkPass(t,3.02)
   }
 
-  let frame=0, start, ready=false
+  let frame=0, lastTime, elapsed=0, ready=false
   const visible=()=>document.body.dataset.view==='whois' && !document.hidden
 
   function draw(seconds){
@@ -236,9 +236,14 @@
     press(seconds)
   }
 
-  function stop(){
+  function pause(){
     cancelAnimationFrame(frame)
     frame=0
+    lastTime=undefined
+  }
+
+  function stop(){
+    pause()
     btn.removeAttribute('data-playing')
     if(!ready)return
     for(const p of pieces) p.vx=p.vy=p.rate=0
@@ -246,9 +251,11 @@
   }
 
   function tick(now){
-    start ??= now
-    const t=(now-start)/1000
-    if(!visible())return stop()
+    if(!visible())return pause()
+    // A slow first paint or background tab shouldn't consume the shake.
+    if(lastTime!==undefined)elapsed+=Math.min(.064,(now-lastTime)/1000)
+    lastTime=now
+    const t=elapsed
     const target=Math.floor(Math.min(t,duration)/step)
     while(lastStep<target)solve(++lastStep)
     if(t>=duration)return stop()
@@ -257,32 +264,34 @@
   }
 
   function play(){
-    if(!ready || !visible() || frame)return
+    if(!ready || !visible())return
+    // Accept another tap even while the last reflections are settling.
+    pause()
     lastStep=0
-    if(!motion.matches){
-      // Change the arrangement in one still frame.
-      for(const p of pieces) p.spin=Math.random()*2*PI
-      return stop()
-    }
-    start=undefined
+    elapsed=0
     btn.setAttribute('data-playing','')
     frame=requestAnimationFrame(tick)
+  }
+
+  async function loadArt(img){
+    img.loading='eager'
+    if(!img.complete)await new Promise((resolve,reject)=>{
+      img.addEventListener('load',resolve,{once:true})
+      img.addEventListener('error',reject,{once:true})
+    })
+    if(!img.naturalWidth)throw Error('Whois artwork unavailable')
+    // Some browsers reject decode() even when the image has loaded.
+    await img.decode?.().catch(()=>{})
   }
 
   let loading=false
   async function enter(){
     stop()
-    btn.setAttribute('aria-label',motion.matches?'Shake the D++ magnifying glass':'Turn the charms in the magnifying glass')
     if(!visible() || loading)return
     if(!ready){
       loading=true
       try {
-        // Request the artwork only after entering Whois. Calling decode()
-        // on a deferred image before its request starts can reject.
-        await Promise.all(Array.from(btn.querySelectorAll('img'),img=>{
-          img.loading='eager'
-          return img.decode()
-        }))
+        await Promise.all(Array.from(btn.querySelectorAll('img'),loadArt))
         // Settle the first pile with the handle at its resting angle.
         for(let i=0;i<120;i++)solve(duration/step)
         ready=true
@@ -308,8 +317,10 @@
   window.addEventListener('hashchange',enter)
   motion.addEventListener('change',enter)
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden && frame)stop()
-    if(!document.hidden && !btn.hasAttribute('data-ready'))enter()
+    if(document.hidden)return pause()
+    if(!visible())return
+    if(!btn.hasAttribute('data-ready'))enter()
+    else if(!frame && btn.hasAttribute('data-playing'))frame=requestAnimationFrame(tick)
   })
   enter()
 })()

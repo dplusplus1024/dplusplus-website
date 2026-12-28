@@ -191,7 +191,10 @@ export function pressControls(shell,reduced){
   }
   function draw(){
     const pressure=Math.max(boot,travel.get(power)?.p||0)
-    button.style.setProperty('--switch-travel',shell.hasAttribute('data-warming')?'0':String(pressure))
+    button.style.setProperty('--switch-travel',String(pressure))
+    // Ease in the edge of the socket as the key recedes. At first contact
+    // the acrylic artwork underneath is still the entire button face.
+    layer.style.opacity=boot>0&&boot<.2?String(boot/.2):''
     layer.hidden=!pressure&&!travel.size
     if(layer.hidden)return
     ctx.clearRect(0,0,unit,height)

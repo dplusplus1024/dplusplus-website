@@ -179,7 +179,7 @@ export function* prepare(canvas){
     [model,130,85,64,6.17,31],
     [model,145,249,-120,6.48,35],
     [model,139,280,105,6.90,47],
-    [desk.enter,151,36,300,beats.keys[1]-.136,51]
+    [desk.enter,151,10,300,beats.keys[1]-.136,51]
   ].map(([obj,x,y,z,at,size])=>{
     const star=new T.Sprite(new T.SpriteMaterial({map:sparkle,transparent:true,depthTest:false,depthWrite:false}))
     star.position.set(x,y,z);star.renderOrder=35;obj.add(star)

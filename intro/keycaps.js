@@ -44,7 +44,11 @@ export function keycaps(parent,mold){
       originY:v,slope:green?.56:.46,radius:0})
     const delay=green?.53:.29*unit((u-85)/830)+row*.055
     const tilt=green?-.08:.098*Math.sin((col+1)*2.8+row)
-    keys.push({cell,path,origin,delay,tilt,green})
+    // Keep the ripple below the LED and power key in the final camera view.
+    // The back row is closest to the switch, so it needs the shortest drop.
+    const nearSwitch=smooth((u-460)/210)
+    const lift=green?34:46-nearSwitch*Math.max(0,32-14*row)
+    keys.push({cell,path,origin,delay,tilt,green,lift})
     return cell
   }
   rows.forEach((row,i)=>row.forEach((corners,j)=>{
@@ -57,14 +61,14 @@ export function keycaps(parent,mold){
   // One clock for the whole ripple. Tiny alternating tilts unwind completely
   // before contact. Enter is the only key that depresses after locking in.
   function place(progress){
-    for(const {cell,origin,delay,tilt,green} of keys){
+    for(const {cell,origin,delay,tilt,green,lift} of keys){
       const u=unit((progress-delay)/(green?.35:.34))
       cell.visible=u>0
       if(!cell.visible)continue
       const fall=1-smooth(u),turn=1-smooth(u/.87)
       cell.userData.flight.value=.34*fall
       const pop=smooth(u/.48)
-      const travel=(green?64:46)*fall
+      const travel=lift*fall
       const rebound=Math.sin(Math.PI*unit((u-.66)/.34))**2*.54
       const press=green?Math.sin(Math.PI*unit((progress-.88)/.12))**2*3.3:0
       cell.rotation.set(-.145*turn,.13*turn,tilt*turn)
