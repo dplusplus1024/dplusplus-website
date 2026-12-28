@@ -7,13 +7,20 @@ const unit=1254, top=790, height=430
 // Each paddle has its own curved face and a hinge at the palm-rest seam.
 const leftFace='M 1024 1016 Q 1043 969 1080 964 Q 1106 958 1130 963 L 1103 1003 Q 1049 999 1024 1016 Z'
 const rightFace='M 1136 964 Q 1184 966 1200 989 Q 1212 1007 1194 1043 Q 1181 1016 1111 1005 Z'
+// Top to bottom, in the same order as the keycap molds.
+const letters=[
+  [...'qwertyuiop+','Backspace'],
+  [..."asdfghjkl;'"],
+  [...'zxcvbnm,./'],
+  ['Escape','₿','♥',' ','!','?','-']
+]
 function moldControls(){
   const profiles=rows.map((row,r)=>row.map((corners,c)=>({
     name:corners[2]-corners[0]>200?'space':'key-'+(r+1)+'-'+(c+1),
-    shape:new Path2D(profile(corners,r)),y:corners[1],r,c,
+    value:letters[r][c],shape:new Path2D(profile(corners,r)),y:corners[1],r,c,
     bounds:[corners[0]-36,corners[1]-10,corners[2]+12,corners[3]+66]
   })))
-  const enter={name:'enter',shape:new Path2D(greenReturn),y:1015,bounds:[718,1005,910,1122]}
+  const enter={name:'enter',value:'Enter',shape:new Path2D(greenReturn),y:1015,bounds:[718,1005,910,1122]}
   profiles[2].push(enter)
   const keys=profiles.flat(), space=keys.find(k=>k.name==='space')
   const mouse={name:'mouse',shape:new Path2D(mouseOutline),face:new Path2D(leftFace)}
@@ -25,7 +32,7 @@ const clamp=u=>Math.max(0,Math.min(1,u))
 const pressMS=76, contactMS=122, liftMS=177
 
 export function pressControls(shell,reduced){
-  if(typeof Path2D==='undefined')return ()=>{}
+  if(typeof Path2D==='undefined')return {}
   const {keys,space,enter,mouse,right,power}=moldControls()
   const button=shell.querySelector('.crt-power'),computer=shell.querySelector('.computer')
   const art=computer.querySelector('.keepsake')
@@ -35,7 +42,7 @@ export function pressControls(shell,reduced){
   layer.width=unit;layer.height=height
   computer.append(layer)
   const ctx=layer.getContext('2d')
-  if(!ctx)return ()=>{}
+  if(!ctx)return {}
   const held=new Map(),travel=new Map()
   let frame=0,boot=0
   function find(e){
@@ -259,6 +266,15 @@ export function pressControls(shell,reduced){
     delete shell.dataset.pressed
     draw()
   }
+  function pressKey(event){
+    const value=event.key.length===1?event.key.toLowerCase():event.key
+    const cap=keys.find(k=>k.value===value)
+    // The toy has no number row. Use the key directly below each digit.
+    const digit='1234567890'.indexOf(event.code?.startsWith('Digit')?event.code[5]:event.key)
+    const id='physical-'+(event.code||event.key)
+    down(id,cap||keys[digit])
+    if(!event.code)up(id)
+  }
   shell.addEventListener('pointerdown',e=>{
     if(e.button===0)down(e.pointerId,find(e))
   })
@@ -266,10 +282,13 @@ export function pressControls(shell,reduced){
   window.addEventListener('pointercancel',e=>up(e.pointerId,true),true)
   shell.addEventListener('lostpointercapture',e=>up(e.pointerId,true))
   shell.addEventListener('keydown',e=>{
-    if(e.repeat||e.altKey||e.metaKey||e.ctrlKey)return
+    if(e.defaultPrevented||e.repeat||e.altKey||e.metaKey||e.ctrlKey)return
     if(e.key==='Enter'||e.key===' ')down(e.key,e.target===button?power:e.key==='Enter'?enter:space)
   })
-  window.addEventListener('keyup',e=>up(e.key),true)
+  window.addEventListener('keyup',e=>{
+    up('physical-'+(e.code||e.key))
+    up(e.key)
+  },true)
   button.addEventListener('click',e=>{
     if(!e.detail&&!travel.has(power)&&!document.documentElement.dataset.boot){
       down('switch',power);up('switch')
@@ -279,10 +298,11 @@ export function pressControls(shell,reduced){
   window.addEventListener('hashchange',clear)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()})
   layer.hidden=true
-  return (amount,reset=false)=>{
+  function switchTravel(amount,reset=false){
     if(!reset&&boot===amount)return
     boot=amount
     if(reset)clear()
     else draw()
   }
+  return {switchTravel,pressKey,keyAt:e=>find(e)?.value}
 }

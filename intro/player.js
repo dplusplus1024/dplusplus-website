@@ -2,6 +2,7 @@ import {pinPose,projectPulse,sway} from './pin-pulse.js'
 import {production,prepare,ease,ramp,groundWeight} from './motion.js'
 import {baked} from './baked.js'
 import {pressControls} from './press.js'
+import {installPrompt} from './dos.js'
 import {deskShadow} from './desk-shadow.js'
 import {beats,mixes,gestures,stops,firstCut} from './score.js'
 
@@ -40,7 +41,9 @@ const deck=$('#motion-deck')
 const skip=$('#motion-skip')
 const opening=home.querySelector('.opening')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-const switchTravel=pressControls(shell,reduced)
+const caps=pressControls(shell,reduced)
+const switchTravel=caps.switchTravel||(()=>{})
+const closePrompt=installPrompt(machine,powerButton,caps)
 const controls=deck?{seek:$('#shuttle'),speed:$('#speed'),play:$('#play'),phase:$('#component'),description:$('#caption'),seconds:$('#seconds')}:null
 const onHome=()=>document.body.dataset.view==='home'
 const replay=document.createElement('button')
@@ -398,6 +401,7 @@ function play(){
 }
 function enter(){
   if(!onHome()||failed)return false
+  closePrompt()
   switchTravel(0,true)
   clearTimeout(graphicsTimer)
   active=true
