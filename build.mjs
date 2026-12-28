@@ -11,7 +11,8 @@ const read=f=>readFileSync(f,'utf8')
 const footerCSS=read('site/footer.css')
 const withFooter=html=>html.replace('</style>',()=>footerCSS+'</style>')
 const base=withFooter(read('site/home.html'))
-  .replace(/\/\* (ROUTER|SEARCH|TICKER) \*\//g, (_,key) => read('site/'+key.toLowerCase()+'.js'))
+  .replace('</style>',()=>read('site/whois.css')+'</style>')
+  .replace(/\/\* (ROUTER|WHOIS|SEARCH|TICKER) \*\//g, (_,key) => read('site/'+key.toLowerCase()+'.js'))
 const js=(await build({entryPoints:['intro/player.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020',legalComments:'inline'})).outputFiles[0].text
 const license=read('intro/THREE-LICENSE.txt')
 // Keep the first paint independent of the 3D engine and the offline archive.
@@ -63,7 +64,7 @@ const site=base
 writeFileSync('dist/index.html',site)
 writeFileSync('dist/dplus-frames.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><title>D++</title></head><body>'+film+'</body></html>')
 for (const name of readdirSync('site/images')) {
-  if (/^(computer|telephone|.+-thumb)\.webp$/.test(name)) copyFileSync('site/images/'+name,'dist/images/'+name)
+  if (/^(computer|telephone|whois-glass|whois-logo|.+-thumb)\.webp$/.test(name)) copyFileSync('site/images/'+name,'dist/images/'+name)
 }
 // Fetch each document as inert text. Inline its artwork for the sandboxed
 // srcdoc, preserving the original document's data-only image policy.

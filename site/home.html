@@ -6,113 +6,6 @@
 <title>D++</title>
 <link rel="preload" as="image" href="/images/computer.webp" fetchpriority="high"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiPjxwYXRoIGZpbGw9IiMxYjFiZTAiIGQ9Ik0zIDFoM3YxaC0zWk0xMCAxaDN2MWgtM1pNMiAyaDF2MWgtMVpNNiAyaDF2MWgtMVpNOSAyaDF2MWgtMVpNMTMgMmgxdjFoLTFaTTEgM2gxdjFoLTFaTTcgM2gydjFoLTJaTTE0IDNoMXYxaC0xWk0wIDRoMXYxaC0xWk0xNSA0aDF2MWgtMVpNMCA1aDF2MWgtMVpNMTUgNWgxdjFoLTFaTTAgNmgxdjFoLTFaTTE1IDZoMXYxaC0xWk0wIDdoMXYxaC0xWk0xNSA3aDF2MWgtMVpNMSA4aDF2MWgtMVpNMTQgOGgxdjFoLTFaTTIgOWgxdjFoLTFaTTEzIDloMXYxaC0xWk0zIDEwaDF2MWgtMVpNMTIgMTBoMXYxaC0xWk00IDExaDF2MWgtMVpNMTEgMTFoMXYxaC0xWk01IDEyaDF2MWgtMVpNMTAgMTJoMXYxaC0xWk02IDEzaDF2MWgtMVpNOSAxM2gxdjFoLTFaTTcgMTRoMnYxaC0yWiIvPjxwYXRoIGZpbGw9IiNmZmFkZGIiIGQ9Ik0zIDJoM3YxaC0zWk0xMCAyaDN2MWgtM1pNMiAzaDF2MWgtMVpNNiAzaDF2MWgtMVpNOSAzaDR2MWgtNFpNMSA0aDJ2MWgtMlpNNSA0aDd2MWgtN1pNMSA1aDF2MWgtMVpNNCA1aDd2MWgtN1pNMSA2aDl2MWgtOVpNMSA3aDh2MWgtOFpNMiA4aDZ2MWgtNlpNMyA5aDR2MWgtNFpNNCAxMGgydjFoLTJaIi8+PHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTMgM2gzdjFoLTNaTTMgNGgydjFoLTJaTTIgNWgydjFoLTJaIi8+PHBhdGggZmlsbD0iI2ZmNTRhMyIgZD0iTTEzIDNoMXYxaC0xWk0xMiA0aDN2MWgtM1pNMTEgNWg0djFoLTRaTTEwIDZoNXYxaC01Wk05IDdoNnYxaC02Wk04IDhoNnYxaC02Wk03IDloNnYxaC02Wk02IDEwaDZ2MWgtNlpNNSAxMWg2djFoLTZaTTYgMTJoNHYxaC00Wk03IDEzaDJ2MWgtMloiLz48L3N2Zz4=">
 <style>
-/* Original D++ MiniDisc. Measurements are relative to the disc's own width. */
-.artwork { container-type: inline-size; width: 100%; }
-.disc {
-  --gel: #4adcfe;
-  --inkgel: #25164b;
-  --deep: #ff2c9a;
-  --turn: 30deg;
-  display: block;
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1.1;
-  transform: rotate(-12deg);
-  filter: drop-shadow(0 5cqi 3.7cqi #8936d468);
-  -webkit-tap-highlight-color: transparent;
-}
-.disc[data-color=rose] { --gel: #ff9cdd; --deep: #7430fc; --turn: -36deg; }
-.disc[data-color=mint] { --gel: #66ffd1; --deep: #1565fa; --turn: 96deg; }
-.disc[data-color=grape] { --gel: #9955ff; --deep: #fe7acc; --turn: 202deg; }
-.disc[data-color=sunset] { --gel: #ffb36a; --deep: #ff3480; --turn: 255deg; }
-.record {
-  position:absolute;
-  display:block;
-  inset:1%;
-  filter:drop-shadow(0.298cqi 0.595cqi 0.322cqi #100f49a6);
-  isolation:isolate;
-}
-.vinyl {
-  inset:0;
-  position:absolute;
-  display:block;
-  background:
-    repeating-radial-gradient(circle at 50% 50%,#fff0 0 0.372cqi,#ffffff60 0.409cqi 0.471cqi),
-    radial-gradient(circle,#e9f9ff00 29%,#28227a38 31%,transparent 31.6%,#ffffff55 63%,#6b657940 65%,#fffc 67%,#19233587 68%,#ffffff90 69%),
-    conic-gradient(from var(--turn,20deg),#9c9ba9,#f7f6ff 3%,#d0d2e8 9%,#fbffd7 10%,#78ffef 11%,#70a9fb 13%,#d77eff 15%,#ff878b 16%,#fce69c 18%,#eee8ff 21%,#aeb5ca 28%,#ffffff 36%,#8186ae 45%,#b6c7d7 47%,#e8ecfc 49%,#ffffed 52%,#e7e8fc 55%,#90baff 58%,#7cfaff 60%,#fff78b 62%,#ff9f95 63%,#ff9be2 65%,#a487dd 67%,#88adf5 69%,#eafcff 71%,#fbffff 77%,#c1c6d2 84%,#f7f7ff 90%,#9c9ba9);
-  clip-path:url(#dp-heart);
-  box-shadow:inset 0 0.298cqi 0.322cqi #fff,inset 0 -0.57cqi 0.496cqi #1916368c;
-}
-.vinyl::before {
-  position:absolute;
-  inset:0;
-  display:block;
-  content:"";
-  background:linear-gradient(125deg,#ffffff96 3%,transparent 29% 34%,#fffd 37%,transparent 40%,var(--deep) 90%),var(--gel);
-  mix-blend-mode:color;
-  opacity:.2;
-}
-.vinyl::after {
-  position:absolute;
-  inset:0;
-  display:block;
-  content:"";
-  background:var(--gel);
-  opacity:.21;
-  mix-blend-mode:multiply;
-}
-.hub {
-  position:absolute;
-  inset:35% 36%;
-  transform:translateY(-5%);
-  display:block;
-  border-radius:50%;
-  background:repeating-conic-gradient(#eeedff,#656471 20deg,#fefeff 48deg,#9399ac 82deg,#ffffff 91deg);
-  box-shadow:0 0 0 1px #141343cf,0 0 0 0.744cqi #fff8,0 0 0 1.116cqi #1a1b6d70,0 0 0 3.968cqi #ffffff35,inset -0.149cqi -0.372cqi 0.546cqi #19163287;
-}
-.hub::after {
-  content:"";
-  position:absolute;
-  inset:24%;
-  border-radius:50%;
-  box-shadow:0.174cqi 0.397cqi 0.223cqi #fff,inset 0.248cqi 0.397cqi 0.62cqi #141442,inset -0.322cqi -0.496cqi 0.694cqi #ffffffaa;
-  background:linear-gradient(150deg,var(--inkgel),var(--gel) 57%,#fff);
-}
-.record::before {
-  content:"";
-  position:absolute;
-  inset:.7% -.2% -1.3% .25%;
-  clip-path:url(#dp-heart);
-  background:linear-gradient(90deg,#6d67a6,#fbfaff 17%,#614f86 24%,#e6f9ff 53%,#503ca1 70%,#fff 87%,#534e82);
-}
-.record::after {
-  position:absolute;
-  inset:3%;
-  content:"";
-  clip-path:url(#dp-heart);
-  background:linear-gradient(143deg,#fffd 5%,transparent 35% 40%,#fff9 48%,transparent 56%),
-    radial-gradient(ellipse at 70% 21%,#fffe,transparent 16%);
-  mix-blend-mode:screen;
-}
-.star {
-  width:12%;
-  aspect-ratio:1;
-  position:absolute;
-  display:block;
-  background:#fff;
-  clip-path:polygon(50% 0,55% 34%,62% 43%,100% 50%,65% 56%,57% 64%,50% 100%,43% 64%,35% 56%,0 50%,38% 43%,45% 34%);
-  transform:rotate(12deg);
-  z-index:2;
-}
-@media (prefers-reduced-motion: no-preference) {
-  @property --turn { syntax: "<angle>"; initial-value: 30deg; inherits: true; }
-  .disc { transition: --turn 520ms cubic-bezier(.16,1,.3,1); }
-  .vinyl::after, .hub::after { transition: background-color 260ms; }
-  .star { transition: scale 240ms; }
-  .disc:is(:hover,:focus-visible) .star { scale: 1.32; }
-}
-
-
 :root {
   color-scheme: light;
   --ultra: #1b1be0;
@@ -886,7 +779,29 @@ html:has(#network-panel[open]) { overflow:hidden; }
 </main>
 <main data-page="whois" hidden>
   <div class="spread">
-    <div class="artwork"></div>
+    <div class="artwork">
+      <button type="button" class="loupe-button" aria-label="Shake the D++ magnifying glass">
+        <svg aria-hidden="true" width="0" height="0"><defs>
+          <clipPath id="aperture-shape" clipPathUnits="objectBoundingBox">
+            <path transform="scale(.001)" d="M499 131 C435 80 380 75 323 112 C254 157 235 244 278 321 C313 390 431 460 499 490 C572 455 687 392 720 319 C760 241 747 159 674 110 C619 74 560 82 499 131Z"/>
+          </clipPath>
+        </defs></svg>
+        <span class="scope-rig" aria-hidden="true">
+          <span class="scope-window">
+            <span class="scope-toy">
+              <img loading="lazy" src="/images/whois-logo.webp" alt="" width="1842" height="854">
+              <span class="scope-foil"><i class="scope-flash"></i></span>
+            </span>
+            <canvas></canvas>
+          </span>
+          <i class="scope-trigger"></i>
+          <i class="scope-star glint"></i>
+          <i class="scope-star glint second"></i>
+          <img loading="lazy" class="scope-shell" src="/images/whois-glass.webp" width="1254" height="1254" alt="">
+        </span>
+        <canvas class="scope-outside" aria-hidden="true"></canvas>
+      </button>
+    </div>
     <div class="panel bio">
       <h1 tabindex="-1">Whois <em>D++?</em></h1>
       <p>I’m a developer and Bitcoin educator. At my <a class="inline" href="#bip-39-key-ceremony">first Bitcoin talk</a>, everyone flipped coins to make a seed phrase.</p>
@@ -1028,30 +943,8 @@ html:has(#network-panel[open]) { overflow:hidden; }
   </div>
 </dialog>
 
-<script>(() => {
-  const artwork = document.querySelector('.artwork')
-  if (!artwork) return
-  artwork.innerHTML = `
-    <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs><clipPath id="dp-heart" clipPathUnits="objectBoundingBox"><path d="M.5 .978C.437 .969 .071 .57 .029 .425C-.072 .092 .231 -.105 .5 .132C.767 -.105 1.071 .092 .971 .425C.928 .57 .563 .969 .5 .978Z"/></clipPath></defs></svg>
-    <button type="button" class="disc" aria-label="Change the heart MiniDisc color" data-color="ice"><span class="record"><span class="vinyl"></span><span class="hub"></span></span><span class="star" style="top:13%;left:12%"></span><span class="star" style="top:58%;right:10%;width:8%"></span></button>`
-  const disc = artwork.querySelector('.disc')
-  const finishes = ['ice', 'rose', 'mint', 'grape', 'sunset']
-  let index = finishes.indexOf(artwork.dataset.finish)
-  if (index < 0) index = 0
-  disc.dataset.color = finishes[index]
-  disc.addEventListener('click', () => {
-    index = (index + 1) % finishes.length
-    disc.dataset.color = finishes[index]
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      disc.animate([
-        {transform:'rotate(-12deg)'},
-        {transform:'rotate(-5deg) scale(.96)', offset:.32},
-        {transform:'rotate(-12deg)'}
-      ], {duration:460, easing:'cubic-bezier(.2,.72,.22,1)'})
-    }
-  })
-})()</script>
 <script>/* ROUTER */</script>
+<script>/* WHOIS */</script>
 <script>/* SEARCH */</script>
 <script>/* TICKER */</script>
 </body></html>
