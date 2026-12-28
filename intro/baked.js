@@ -1,4 +1,4 @@
-import {opticallyFit} from './motion.js'
+import {opticallyFit,fitCanvas} from './motion.js'
 
 // The offline edition embeds this payload. The hosted edition loads it only
 // on demand. A scriptless document keeps the homepage's original CSP intact.
@@ -52,21 +52,28 @@ export function baked(canvas,stage,onError){
   const cache=new Map()
   let layout,target=-1,shown=-1,disposed=false,requested=0
   const release=recording?null:loadRecording(()=>{if(layout&&!disposed)draw(requested)},onError)
+  let fitted
   function resize(size){
     layout=size
-    const ratio=Math.min(devicePixelRatio,2,1920/size.width,1370/size.height)
-    const w=Math.round(size.width*ratio),h=Math.round(size.height*ratio)
+    shown=-1
+  }
+  function fit(size){
+    fitted=size
+    const [w,h]=fitCanvas(canvas,size,recording.detail?.size.stage)
     if(canvas.width!==w)canvas.width=w
     if(canvas.height!==h)canvas.height=h
     ctx.setTransform(canvas.width/size.width,0,0,canvas.height/size.height,0,0)
-    shown=-1
+    ctx.imageSmoothingEnabled=!(size.detail&&recording.detail)
   }
   function show(i){
     if(disposed||target!==i||shown===i)return
     const entry=cache.get(i)
     if(!entry?.ready)return
+    // Resizing clears the buffer. Wait until the new frame can replace it.
+    if(fitted!==layout)fit(layout)
     const image=entry.image
-    const {size:source,fps}=recording
+    const {size,detail,fps}=recording
+    const source=detail&&i>=detail.from?detail.size:size
     const at=i/fps
     const [,span,,,,x,y]=opticallyFit(at,'macro',source)
     const [,view,,,,cx,cy]=opticallyFit(at,'macro',layout)

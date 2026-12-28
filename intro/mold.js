@@ -39,7 +39,9 @@ function outline(points,shape=new T.Shape()){
 }
 export function moldKit(k,image){
   const lettering=new T.CanvasTexture(keyLegends())
-  lettering.anisotropy=4
+  // Filter color and coverage together so fine periwinkle strokes
+  // keep their hue even on a moving, tilted cap.
+  lettering.premultiplyAlpha=true
   const plate=new T.Texture(image)
   plate.colorSpace=T.SRGBColorSpace
   plate.anisotropy=4
@@ -164,8 +166,8 @@ export function moldKit(k,image){
         gl_FragColor=vec4(color,a);
         #include <colorspace_fragment>
         #ifdef KEYCAP
-          vec4 label=texture2D(lettering,vec2(xy.x/1254.,1.-(xy.y-${inkTop}.)/${inkHeight}.));
-          gl_FragColor.rgb=mix(gl_FragColor.rgb,label.rgb,label.a);
+          vec4 label=texture2D(lettering,vec2(xy.x/1254.,1.-(xy.y-${inkTop}.)/${inkHeight}.),-.9);
+          gl_FragColor.rgb=gl_FragColor.rgb*(1.-label.a)+label.rgb;
         #endif
       }`
     })

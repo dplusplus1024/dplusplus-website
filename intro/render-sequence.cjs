@@ -18,6 +18,9 @@ const size={width:1344,height:1344,stage:448,ox:448,oy:448,overscan:true}
    throw Error('Usage: node render-sequence.cjs [--cover | --landing | --range FIRST:END [--check]]')
  const {beats}=await import('./score.js')
  const count=Math.ceil(beats.landed*fps)
+ // Use the overscan area for detail once the camera is locked. Store
+ // this framing with the movie so playback never guesses its scale.
+ const detail={from:Math.ceil(beats.framed*fps),size:{...size,stage:988,ox:119,oy:40}}
  const [start,end]=range?args[1].split(':').map(Number):[args[0]==='--landing'?Math.floor(beats.docked*fps):0,count]
  if(range && !(0<start && start<end && end<=count))throw Error('Choose a range with a preceding frame, or run a full render')
  const source=start?fs.readFileSync('frames.json','utf8'):null
@@ -25,6 +28,9 @@ const size={width:1344,height:1344,stage:448,ox:448,oy:448,overscan:true}
  const reusable=list=>Array.isArray(list) && (range?list.length===count:list.length>=start)
  if(start && (previous.fps!==fps || JSON.stringify(previous.size)!==JSON.stringify(size) ||
      !reusable(previous.frames) || !reusable(previous.offsets)))throw Error('Run a full render first')
+ if(previous && JSON.stringify(previous.detail)!==JSON.stringify(detail) &&
+    (start>Math.min(detail.from,previous.detail?.from??count)||end<count))
+   throw Error('Re-render the whole detail section after changing its framing')
  const texture='data:image/webp;base64,'+fs.readFileSync('../site/images/computer.webp').toString('base64')
  const bundle=await build({absWorkingDir:__dirname,entryPoints:['motion.js'],bundle:true,write:false,format:'iife',globalName:'Render'})
  const browser=await chromium.launch({headless:true,channel:'chrome',args:['--disable-extensions','--disable-background-networking']})
@@ -64,8 +70,8 @@ const size={width:1344,height:1344,stage:448,ox:448,oy:448,overscan:true}
     console.log('Opening',cover.pose)
     if(args[0]==='--cover')return
   }
-  await page.evaluate(size=>{
-    scene.resize(size)
+  await page.evaluate(({size,detail})=>{
+    let layout
     // Trim empty overscan before encoding. Small late parts (especially
     // keys) decode much faster when they don't carry a full screen of air.
     const sheet=document.createElement('canvas')
@@ -74,7 +80,13 @@ const size={width:1344,height:1344,stage:448,ox:448,oy:448,overscan:true}
     const ctx=sheet.getContext('2d',{willReadFrequently:true})
     const tile=document.createElement('canvas')
     const ink=tile.getContext('2d')
-    window.capture=t=>{
+    window.capture=(t,i)=>{
+      const close=i>=detail.from
+      const target=close?detail.size:size
+      if(layout!==target){
+        layout=target
+        scene.resize(layout)
+      }
       scene.draw(t,'macro')
       const w=sheet.width,h=sheet.height
       ctx.clearRect(0,0,w,h)
@@ -94,11 +106,11 @@ const size={width:1344,height:1344,stage:448,ox:448,oy:448,overscan:true}
       tile.width=Math.min(w,(r+20)&~15)-x
       tile.height=Math.min(h,(b+20)&~15)-y
       ink.drawImage(sheet,-x,-y)
-      return [x,y,tile.toDataURL('image/webp',.79).split(',')[1]]
+      return [x,y,tile.toDataURL('image/webp',close?.92:.79).split(',')[1]]
     }
-  },size)
+  },{size,detail})
   const frames=previous?.frames.slice(0,count)||[],offsets=previous?.offsets.slice(0,count)||[]
-  const capture=i=>page.evaluate(t=>window.capture(t),i/fps)
+  const capture=i=>page.evaluate(([t,i])=>window.capture(t,i),[i/fps,i])
   if(range){
     for(const i of [start-1,end]){
       if(i===count)continue
@@ -152,7 +164,7 @@ const size={width:1344,height:1344,stage:448,ox:448,oy:448,overscan:true}
   }
   if(source && fs.readFileSync('frames.json','utf8')!==source)throw Error('Frame archive changed while rendering')
   const temp='frames.'+process.pid+'.tmp'
-  fs.writeFileSync(temp,JSON.stringify({size,fps,offsets,frames}),{flag:'wx'})
+  fs.writeFileSync(temp,JSON.stringify({size,detail,fps,offsets,frames}),{flag:'wx'})
   fs.renameSync(temp,'frames.json')
   console.log('Embedded sequence bytes',fs.statSync('frames.json').size)
  }finally{await browser.close()}

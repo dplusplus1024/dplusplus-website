@@ -1,5 +1,6 @@
 // Tiny 5-column characters for the 320 × 240 tube. Each byte is a row,
 // with the low five bits running left to right. An eighth row allows tails.
+export const columns=18,height=6
 const glyphs={
   A:'0e11111f111111', B:'1e11111e11111e', C:'0f10101010100f', D:'1e11111111111e',
   E:'1f10101e10101f', F:'1f10101e101010', G:'0f10101711110f', H:'1111111f111111',
@@ -26,23 +27,24 @@ const glyphs={
   '?':'0e110102040004', '@':'0e11171517100e', '[':'0e08080808080e', '\\':'10100804020101',
   ']':'0e02020202020e', '^':'040a11', '_':'0000000000001f', '\x60':'080402',
   '{':'02040408040402', '|':'04040404040404', '}':'08040402040408', '~':'0000091600',
-  '₿':'0a1e091e091e0a'
+  '₿':'0a1e091e091e0a', '↓':'04040404150e04'
 }
 
 const svg='http://www.w3.org/2000/svg'
-export function drawType(display,rows,key){
+// Each 6 x 10 cell occupies 15 x 30 units. Center the visible eight
+// rows of pixels, leaving the two blank rows between lines.
+const dx=15,dy=30,left=(320-columns*dx)/2,top=(240-height*dy)/2+3
+export function drawType(display,rows,key,paging=false){
   const ink=document.createElementNS(svg,'path')
-  ink.setAttribute('transform','translate(24 28) scale(2.666667 3.2)')
-  const cursor=document.createElementNS(svg,'rect')
-  cursor.classList.add('dos-cursor')
-  display.replaceChildren(ink,cursor)
+  ink.setAttribute('transform','translate('+left+' '+top+') scale(2.5 3)')
+  display.replaceChildren(ink)
   let d='',fresh=''
   rows.forEach(({cells},line)=>{
     cells.forEach((char,column)=>{
       if(char==='♥'){
         const heart=document.createElementNS(svg,'use')
         heart.setAttribute('href','#pixel-heart')
-        heart.setAttribute('transform','translate('+(31+column*16)+' '+(40+line*32)+') scale(.1 .115) translate(-160 -120)')
+        heart.setAttribute('transform','translate('+(left+6.5+column*dx)+' '+(top+11+line*dy)+') scale(.09375 .108) translate(-160 -120)')
         display.append(heart)
         return
       }
@@ -50,8 +52,7 @@ export function drawType(display,rows,key){
       if(bits===undefined){
         // Keep characters outside the pixel alphabet as literal SVG text.
         const text=document.createElementNS(svg,'text')
-        text.setAttribute('x',31+16*column)
-        text.setAttribute('y',50+32*line)
+        text.setAttribute('transform','translate('+(left+6.5+column*dx)+' '+(top+21+line*dy)+') scale(.9375)')
         text.textContent=char
         display.append(text)
         return
@@ -81,8 +82,12 @@ export function drawType(display,rows,key){
     flash.classList.add('dos-fresh')
     display.append(flash)
   }
-  cursor.setAttribute('x',24+16*rows.at(-1).cells.length)
-  cursor.setAttribute('y',47+32*(rows.length-1))
-  cursor.setAttribute('width',13.33)
-  cursor.setAttribute('height',5)
+  if(paging)return
+  const cursor=document.createElementNS(svg,'rect')
+  cursor.classList.add('dos-cursor')
+  cursor.setAttribute('x',left+dx*rows.at(-1).cells.length)
+  cursor.setAttribute('y',top+18+dy*(rows.length-1))
+  cursor.setAttribute('width',12.5)
+  cursor.setAttribute('height',4.6875)
+  display.append(cursor)
 }

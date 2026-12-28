@@ -36,9 +36,10 @@ locally. On Vercel, `/skip` opens the same page with autoplay off.
 
 Type `DIR` on the homepage. `ELIZA` runs a conversation inside the CRT.
 `CLASSIC` at its prompt selects the local 1977 BASIC port before any
-message is sent. `BYE` returns to DOS. The screen also works offline once
-loaded. A static server or an unavailable API selects classic mode on
-the first reply.
+message is sent. When a reply ends in ↓, press Enter or Down Arrow, or
+tap the glass to continue. Switching tabs or views keeps the program on
+screen. `BYE` returns to DOS. The screen also works offline once loaded.
+A static server or an unavailable API selects classic mode on the first reply.
 
 The authenticated, same-origin `POST /api/eliza` handler runs in Node
 middleware. Set `OPENAI_KEY` as a sensitive Vercel variable only where you

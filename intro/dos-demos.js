@@ -124,8 +124,15 @@ export function runDemo(display,name){
     object(t)
     if(!reduced)frame=requestAnimationFrame(render)
   }
+  // Keep the demo mounted without drawing behind the other site views.
+  function sync(){
+    cancelAnimationFrame(frame)
+    if(document.body.dataset.view==='home')render(performance.now())
+  }
+  window.addEventListener('hashchange',sync)
   render(start)
   return ()=>{
+    window.removeEventListener('hashchange',sync)
     cancelAnimationFrame(frame)
     delete display.dataset.demo
   }

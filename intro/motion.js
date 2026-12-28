@@ -122,6 +122,21 @@ function shineCanvas(){
 }
 // Trade the tray's contact shadow for the continuous hardware shadow.
 export const groundWeight=t=>ease(t,4.88,5.8)
+// Keep the film at its native density in close-up. For live geometry,
+// supersample small screens within the wide shot's pixel budget.
+export function fitCanvas(canvas,size,sourceStage){
+  const {width,height,ox,oy}=size
+  let ratio=Math.min(devicePixelRatio,2,1920/width,1370/height)
+  if(size.detail){
+    const density=Math.max(2,devicePixelRatio)
+    const scale=density*size.stage<1024?density*1.5:density
+    ratio=sourceStage?sourceStage/size.stage:Math.min(scale,1720/width,1580/height)
+  }
+  Object.assign(canvas.style,{
+    left:-ox+'px',top:-oy+'px',width:width+'px',height:height+'px'
+  })
+  return [Math.round(width*ratio),Math.round(height*ratio)]
+}
 export function production(canvas){
   // The study's scrubber and the offline renderer need a frame synchronously.
   const setup=prepare(canvas)
@@ -186,8 +201,7 @@ export function* prepare(canvas){
   let bounds
   function resize(size){
     bounds=size
-    const ratio=Math.min(devicePixelRatio,2,1920/size.width,1370/size.height)
-    const w=Math.round(size.width*ratio),h=Math.round(size.height*ratio)
+    const [w,h]=fitCanvas(canvas,size)
     if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
   }
   // Compile and upload once, behind the opening heart. A tiny draw warms
@@ -219,7 +233,7 @@ export function* prepare(canvas){
     carrier.position.set(0,43*lift+159*sin,159*lift-43*sin)
     // The decal stays in the plane of the gold lid throughout the flip.
     motherboard.heart.scale.setScalar(heartScale(t,initialHeart))
-    desk.place(t,bounds.width<bounds.height)
+    desk.place(t,bounds.portrait??(bounds.width<bounds.height))
     // Keep the tray until the lid has actually enclosed it.
     motherboard.root.visible=t<beats.lid[1]
     for(const [name,part] of Object.entries(caseParts)){

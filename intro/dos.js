@@ -1,11 +1,10 @@
-import {drawType} from './pixel-type.js'
+import {columns,height,drawType} from './pixel-type.js'
 import {runDemo} from './dos-demos.js'
 import {elizaSession} from './eliza.js'
 
 const programs=['dplusplus','heart','btc','eliza']
 const help=['DIR   list apps','CLS   clear','EXIT  leave']
 const prompt='C:\\>'
-const columns=17,height=6
 
 // Only the visible cells are kept. A continuation row can backspace into
 // its previous row, but a fresh command can't erase the prompt above it.
@@ -24,8 +23,8 @@ export function typeCell(rows,key){
     const last=rows.at(-1)
     if(last.cells.length>last.start)last.cells.pop()
   }else if(key==='Enter'){
-    // DPLUSPLUS.EXE fills the first row exactly, leaving the cursor on
-    // an empty continuation. Read back to the prompt before dispatch.
+    // Read back to the prompt, including when a full line leaves
+    // the cursor on an empty continuation.
     let first=rows.length-1
     while(first>0&&!rows[first].start)first--
     const input=rows.slice(first).map(r=>r.cells.slice(r.start).join('')).join('')
@@ -62,7 +61,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
   const display=document.createElementNS(picture.namespaceURI,'g')
   display.classList.add('dos')
   const rows=[]
-  let timer,stopDemo,pad,chat
+  let powerTimer,stopDemo,pad,chat
   function stop(){
     stopDemo?.()
     stopDemo=null
@@ -74,7 +73,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     stop()
     pad?.remove()
     pad=null
-    clearTimeout(timer)
+    clearTimeout(powerTimer)
     rows.length=0
     display.replaceChildren()
     display.remove()
@@ -86,8 +85,8 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       !document.documentElement.matches('[data-boot]:not([data-boot=lit])') && !document.hidden &&
       !document.querySelector('dialog[open]')
   }
-  function print(lines,key){
-    drawType(display,lines,key)
+  function print(lines,key,paging=false){
+    drawType(display,lines,key,paging)
     machine.setAttribute('aria-description',lines.map(r=>r.cells.join('')).join('\n'))
   }
   function leaveChat(message){
@@ -97,16 +96,8 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     rows.push({cells:[...prompt],start:prompt.length})
     print(rows)
   }
-  function idle(){
-    clearTimeout(timer)
-    timer=setTimeout(close,chat?300000:30000)
-  }
   function type(key){
-    if(chat){
-      chat.type(key)
-      idle()
-      return
-    }
+    if(chat)return chat.type(key)
     if(key==='Escape')return close()
     const resume=stopDemo&&key==='Enter'
     stop()
@@ -123,11 +114,10 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       stopDemo=runDemo(display,demo)
       machine.setAttribute('aria-description',demo+'.exe')
     }else print(rows,key)
-    idle()
   }
 
-  // Only a deliberate tap on Return brings up the phone keyboard. Keep
-  // the caret at the glass so the visual viewport includes the display.
+  // Keep the phone keyboard's caret at the glass so the visual viewport
+  // still includes the display when a visitor returns to a conversation.
   function touchKeyboard(){
     if(pad?.isConnected){pad.focus({preventScroll:true});return}
     pad=document.createElement('textarea')
@@ -165,9 +155,14 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     const {key,target}=event
     if(event.defaultPrevented||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return
     if(!key||!ready())return
-    if(key==='Tab')return close()
+    if(key==='Tab')return
     if(target===pad&&key==='Escape')return type(key)
-    if(target.isContentEditable||target.closest?.('input,textarea,select,[role=textbox]'))return
+    if(target!==pad&&(target.isContentEditable||target.closest?.('input,textarea,select,[role=textbox]')))return
+    if(key==='ArrowDown'&&chat?.paging){
+      event.preventDefault()
+      return type(key)
+    }
+    if(target===pad)return
     if(!rows.length&&['/',' ','Escape','Backspace'].includes(key))return
     if(!['Enter','Backspace','Escape'].includes(key)&&[...key].length!==1)return
     if((target!==machine||!rows.length)&&target.closest?.('button,a,summary')){
@@ -179,32 +174,41 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     if(!event.repeat)pressKey?.(event)
   },true)
 
-  // A keycap is part of the same button as the glass. Only intercept
-  // real taps on a cap, or a tap to leave the prompt.
+  // Use the fixed glass, not the picture that scales up as the CRT wakes.
+  function onGlass(event){
+    const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(picture.parentElement.getScreenCTM().inverse())
+    return machine.querySelector('#crt-glass path').isPointInFill(point)
+  }
   machine.addEventListener('click',event=>{
     if(machine.dataset.power==='off')return close()
     if(!ready())return
     const key=event.detail&&keyAt?.(event)
     if(!key&&!rows.length)return
     event.stopImmediatePropagation()
-    if(key==='Enter'&&(event.pointerType==='touch'||matchMedia('(pointer: coarse)').matches)){
+    const touch=event.pointerType==='touch'||matchMedia('(pointer: coarse)').matches
+    if(!key&&event.detail&&onGlass(event)){
+      if(chat?.paging)return type('ArrowDown')
+      if(touch&&!stopDemo)touchKeyboard()
+      return
+    }
+    if(key==='Enter'&&touch){
       type(key)
-      if(rows.length)touchKeyboard()
+      if(rows.length&&!chat?.paging)touchKeyboard()
     }else if(key)type(key)
     else close()
   },true)
   // Keep the current image in the glass during the power-off collapse.
   power.addEventListener('click',()=>{
     if(!rows.length)return
-    clearTimeout(timer)
+    clearTimeout(powerTimer)
     if(machine.dataset.power==='off'){
       chat?.stop()
-      timer=setTimeout(close,330)
+      powerTimer=setTimeout(close,330)
     }
     else close()
   })
-  window.addEventListener('hashchange',close)
-  window.addEventListener('pagehide',close)
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)close()})
+  // The CRT belongs to this document. Keep its RAM across focus changes,
+  // site views and Back/Forward restores. No transcript goes into storage.
+  window.addEventListener('pagehide',event=>{if(!event.persisted)close()})
   return close
 }

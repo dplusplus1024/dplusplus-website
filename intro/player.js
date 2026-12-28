@@ -81,13 +81,20 @@ function measure(){
   if(size&&size.bound===scene?.resize&&Object.keys(next).every(key=>size[key]===next[key]))return false
   size=next
   size.bound=scene?.resize
-  // The canvas covers the full shot but lives inside the final hardware
-  // layer. Keep its camera origin fixed relative to the poster.
-  Object.assign(canvas.style,{
-    left:-size.ox+'px',top:-size.oy+'px',width:size.width+'px',height:size.height+'px'
-  })
-  if(r.width>0&&r.height>0&&box.width>0)scene?.resize(size)
+  frameCanvas(time>=beats.framed)
   return true
+}
+// Once the camera locks, spend the same pixel budget on just the
+// computer, leaving room at the right for the incoming mouse. Keep the
+// stage size and origin fixed relative to the finished artwork.
+let closeFrame=false
+function frameCanvas(detail){
+  closeFrame=detail
+  const s=size.stage
+  const bounds=detail?{stage:s,width:Math.round(s*1.36),height:Math.round(s*1.29),
+    ox:Math.round(s*.12),oy:Math.round(s*.04),
+    portrait:size.width<size.height,detail}:size
+  if(size.width>0&&size.height>0&&s>0)scene?.resize(bounds)
 }
 let previousPageTime
 function animatePage(t){
@@ -212,7 +219,11 @@ function hud(){
 function paint(t){
   time=Math.min(beats.end,Math.max(t,0))
   const pose=pinPose(rockStart,time)
-  if(time<beats.landed&&size?.width)scene?.draw(time,take,initialHeart,pose)
+  if(time<beats.landed&&size?.width){
+    const detail=time>=beats.framed
+    if(closeFrame!==detail)frameCanvas(detail)
+    scene?.draw(time,take,initialHeart,pose)
+  }
   if(useFilm&&(pose||canvas.style.transform)){
     const side=Math.min(size.height,size.width*94/90)
     canvas.style.transform=pose?'translate('+pose.x*side+'px,'+pose.y*side+'px) rotate('+pose.roll+'deg) rotateY('+pose.yaw+'deg)':''

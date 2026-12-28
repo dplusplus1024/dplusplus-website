@@ -416,7 +416,9 @@ main:not([data-page="index"]) .intro, .bio p { max-width:34ch; line-height:1.42;
 .hardware .keepsake { position:relative; }
 .keepsake { display:block; width:100%; height:auto; pointer-events:none; user-select:none; }
 .telephone .keepsake { filter:hue-rotate(var(--hue,0deg)); transition:filter .38s ease-out; }
-.computer:focus-visible,.telephone:focus-visible { outline:2px dashed var(--ultra); outline-offset:5px; }
+.computer:focus { outline:none; }
+.computer:focus-visible:not([data-typing]) .glass-focus { stroke:var(--beam); }
+.telephone:focus-visible { outline:2px dashed var(--ultra); outline-offset:5px; }
 .glint {
   position:absolute; width:8%; aspect-ratio:1; background:white;
   clip-path:polygon(50% 0,55% 35%,62% 43%,100% 50%,63% 56%,56% 63%,50% 100%,45% 64%,37% 57%,0 50%,37% 44%,45% 36%);
@@ -706,7 +708,7 @@ html:has(#network-panel[open]) { overflow:hidden; }
         <svg class="monitor" aria-hidden="true" viewBox="0 0 1254 1254" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <clipPath id="crt-glass">
-      <path d="M19 5Q5 5 3 19Q-1 114 3.5 218Q4 234 17 235Q162 241 302 235Q319 235 319 217L319 23Q319 6 302 5Q165 -3 19 5Z"/>
+      <path id="glass-edge" d="M19 5Q5 5 3 19Q-1 114 3.5 218Q4 234 17 235Q162 241 302 235Q319 235 319 217L319 23Q319 6 302 5Q165 -3 19 5Z"/>
     </clipPath>
     <pattern id="crt-lines" patternUnits="userSpaceOnUse" width="320" height="5.5">
       <path d="M0 0H320V1.8H0Z" fill="#030326" opacity=".43"/>
@@ -775,6 +777,7 @@ html:has(#network-panel[open]) { overflow:hidden; }
     </g>
     <path class="lines" fill="url(#crt-lines)" d="M0 -12H320V252H0Z"/>
     <path class="roll" fill="url(#crt-roll)" d="M0 -84H320V0H0Z"/>
+    <use class="glass-focus" href="#glass-edge" fill="none" stroke-width="6"/>
   </g>
 </svg>
 

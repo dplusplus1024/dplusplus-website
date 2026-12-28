@@ -25,12 +25,12 @@ test('the first character appears immediately and Backspace stops at the prompt'
 
 test('the cursor wraps, backs up and advances exactly once on a full line',()=>{
   const rows=[]
-  const full='1234567890123'
+  const full='12345678901234'
   type(rows,full)
   assert.deepEqual(lines(rows),[prompt+full,''])
   typeCell(rows,'Backspace')
   assert.deepEqual(lines(rows),[prompt+full.slice(0,-1)])
-  enter(rows,'3')
+  enter(rows,'4')
   assert.deepEqual(lines(rows),[prompt+full,'Bad command or','file name',prompt])
 })
 
@@ -38,7 +38,7 @@ test('old text scrolls out of memory and only the current line can launch a demo
   const rows=[]
   type(rows,'x'.repeat(500))
   assert.equal(rows.length,6)
-  assert.ok(rows.every(row=>row.cells.length<=17))
+  assert.ok(rows.every(row=>row.cells.length<=18))
   assert.equal(enter(rows,'heart'),undefined)
   type(rows,'x'+' '.repeat(120))
   assert.equal(enter(rows,'heart'),undefined)
@@ -64,6 +64,8 @@ test('the directory lists only the built-in apps and accepts their short names',
   assert.equal(enter(rows,'d++'),'dplusplus')
   assert.equal(enter(rows,'bitcoin'),'btc')
   assert.equal(enter(rows,'dPlUsPlUs.ExE'),'dplusplus')
+  assert.equal(enter(rows,' dplusplus.exe'),'dplusplus')
+  assert.equal(enter(rows,'  dplusplus.exe'),'dplusplus')
 })
 
 test('unknown commands wrap the DOS error at a word boundary and leave a fresh prompt',()=>{
@@ -71,7 +73,7 @@ test('unknown commands wrap the DOS error at a word boundary and leave a fresh p
     const rows=[]
     assert.equal(enter(rows,command),undefined)
     assert.deepEqual(lines(rows).slice(-3),['Bad command or','file name',prompt])
-    assert.ok(rows.every(row=>row.cells.length<=17))
+    assert.ok(rows.every(row=>row.cells.length<=18))
     assert.equal(enter(rows,'heart'),'heart')
   }
 })

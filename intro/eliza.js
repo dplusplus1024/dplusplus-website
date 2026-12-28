@@ -1,7 +1,5 @@
 import {classicEliza,greeting} from './classic-eliza.js'
-
-const width=17
-const height=6
+import {columns as width,height} from './pixel-type.js'
 
 // Wrap printed answers at spaces. The visitor's editable line wraps by
 // character like DOS, so Backspace always removes just one character.
@@ -27,21 +25,35 @@ export function elizaSession(print,leave){
   let paper=['ELIZA.EXE       ♥','AI via OpenAI','CLASSIC = local','BYE = DOS','How do you do?']
   let more=[],history=[],draft=[],pending,local
   function show(key){
-    const input=more.length?['Enter for more']:pending&&!draft.length?['ELIZA ...']:[]
-    if(!input.length){
+    const paging=more.length>0
+    const input=pending&&!draft.length?['ELIZA ...']:[]
+    if(!paging&&!input.length){
       const cells=['>',' ',...draft]
       while(cells.length>=width)input.push(cells.splice(0,width).join(''))
       input.push(cells.join(''))
     }
-    print([...paper,...input].slice(-height).map(line=>({cells:[...line]})),key)
+    const rows=[...paper,...input].slice(-height).map(line=>({cells:[...line]}))
+    if(paging)rows.at(-1).cells.push(' ','↓')
+    print(rows,key,paging)
   }
   function page(){
-    paper=[...paper,...more.splice(0,height-1)].slice(1-height)
+    // Use all six rows on long pages. The last one needs a prompt.
+    const lines=more.splice(0,more.length>height?height:height-1)
+    // Keep the arrow beside the text, even on a completely full row.
+    const tail=[...lines.at(-1)]
+    if(more.length&&tail.length>width-2){
+      const space=tail.lastIndexOf(' ')
+      const at=space>0?space:width-2
+      lines[lines.length-1]=tail.slice(0,at).join('')
+      more.unshift(tail.slice(at).join('').trim())
+    }
+    paper=[...paper,...lines].slice(more.length?-height:1-height)
     show()
   }
   function reply(text){
     more=wrap(text)
-    page()
+    if(more.length)page()
+    else show()
   }
   async function send(text){
     const request=new AbortController()
@@ -79,7 +91,7 @@ export function elizaSession(print,leave){
   function type(key){
     if(key==='Escape')return leave()
     if(more.length){
-      if(key==='Enter'||key===' ')return page()
+      if(key==='Enter'||key==='ArrowDown'||key===' ')return page()
       more=[]
     }
     if(key==='Backspace')draft.pop()
@@ -103,7 +115,7 @@ export function elizaSession(print,leave){
     show(key)
   }
   show()
-  return {type,stop(){
+  return {type,get paging(){return more.length>0},stop(){
     pending?.abort()
     pending=null
     history=[]

@@ -73,7 +73,6 @@ body[data-view=home] #outer>footer .footer-social{display:none}
 .press-surface{top:62.998405%}
 .crt-set{user-select:none;-webkit-touch-callout:none}
 /* Type directly onto the sloping glass, underneath its original raster. */
-.computer[data-typing]:focus-visible{outline:none}
 .computer[data-typing] .signal{visibility:hidden}
 .computer[data-typing] #phosphor stop{stop-color:var(--beam)}
 .monitor .dos{fill:var(--beam)}
