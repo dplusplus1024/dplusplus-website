@@ -11,7 +11,7 @@
   const front = btn.querySelector('.scope-outside')
   const back = rear.getContext('2d')
   const top = front.getContext('2d')
-  if (!back || !top) return
+  const images = [...btn.querySelectorAll('img')]
   const duration = 3.85
   const reduced=matchMedia('(prefers-reduced-motion:reduce)')
   const PI=Math.PI,D=PI/180
@@ -273,17 +273,6 @@
     frame=requestAnimationFrame(tick)
   }
 
-  async function loadArt(img){
-    img.loading='eager'
-    if(!img.complete)await new Promise((resolve,reject)=>{
-      img.addEventListener('load',resolve,{once:true})
-      img.addEventListener('error',reject,{once:true})
-    })
-    if(!img.naturalWidth)throw Error('Whois artwork unavailable')
-    // Some browsers reject decode() even when the image has loaded.
-    await img.decode?.().catch(()=>{})
-  }
-
   let loading=false, pending=false
   async function enter(){
     stop()
@@ -291,14 +280,30 @@
     pending=document.body.dataset.view==='whois'
     if(!pending || document.hidden || loading)return
     if(!ready){
+      for(const img of images){
+        img.fetchPriority='high'
+        img.loading='eager'
+      }
+      // A later successful retry must be able to finish this same visit.
+      if(!images.every(img=>img.complete && img.naturalWidth))return
       loading=true
       try {
-        await Promise.all(Array.from(btn.querySelectorAll('img'),loadArt))
+        await Promise.all(images.map(img=>img.decode?.().catch(()=>{})))
+        // Use the recovered logo for the moving reflection mask, too.
+        const mark=toy.querySelector('img')
+        if(new URL(mark.src).searchParams.has('retry')){
+          btn.querySelector('.scope-foil').style.maskImage='url("'+mark.src+'")'
+        }
+        if(!back || !top){
+          // Keep the assembled artwork visible even without animation memory.
+          btn.disabled=true
+          btn.setAttribute('data-ready','')
+          pending=false
+          return
+        }
         // Settle the first pile with the handle at its resting angle.
         for(let i=0;i<120;i++)solve(duration/step)
         ready=true
-      } catch {
-        return
       } finally {
         loading=false
       }
@@ -316,6 +321,9 @@
     resize()
     if(!frame)draw(duration)
   }).observe(btn)
+  for(const img of images)img.addEventListener('load',()=>{
+    if(pending && visible())enter()
+  })
   btn.addEventListener('click',play)
   // A link to the current page scrolls up without firing hashchange.
   for(const link of document.querySelectorAll('a[href="#whois"]')){

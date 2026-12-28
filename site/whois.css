@@ -5,6 +5,11 @@
 [data-page=whois] h1 em { display: inline; }
 [data-page=whois] .artwork { container-type: inline-size; position: relative; isolation: isolate; width: 100%; }
 @media (max-width: 46rem) {
+  /* Share spare height between the glass, biography and rails. On short
+     screens the gaps can contract before the page needs to scroll. */
+  main[data-page=whois] .spread {
+    align-content:space-evenly; padding-block:1rem .625rem; gap:.375rem;
+  }
   [data-page=whois] .bio h1 { font-size: min(14.5cqi, 4rem); }
   [data-page=whois] .artwork { width: min(66vw, 29svh, 16rem); }
 }

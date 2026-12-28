@@ -16,7 +16,7 @@
   const pages = [
     {id:'home', title:'D++', detail:'Home'},
     {id:'index', title:'Proof of Work', detail:'Project index', keywords:'pow portfolio projects'},
-    {id:'whois', title:'Whois D++?', detail:'About D++', keywords:'contact social github nostr'},
+    {id:'whois', title:'Whois D++?', detail:'About D++', keywords:'about contact social github nostr'},
     {id:'entropy', title:'Entropy', detail:'Bitcoin school'}
   ]
   const projects = Array.from(document.querySelectorAll('#projects a'), link => {
@@ -65,7 +65,12 @@
   function filter() {
     const value = normalize(query.value)
     const words = value.split(' ')
-    const score = item => item.name === value ? 0 : item.name.startsWith(value) ? 1 : item.name.includes(value) ? 2 : 3
+    const score = item => {
+      if (item.name === value || item.id === shortNames[value]) return 0
+      if (item.name.startsWith(value)) return 1
+      if (item.name.includes(value)) return 2
+      return item.keywords?.split(' ').includes(value) ? 3 : 4
+    }
     const matches = value ? index.filter(item => words.every(word =>
       item.text.includes(word) || item.text.replaceAll(' ','').includes(word)
     )).sort((a,b)=>score(a)-score(b)) : projects

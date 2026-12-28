@@ -123,6 +123,11 @@ export function playGame(display,name,machine,ready,keyAt){
   })
   listen(window,'keyup',e=>key(e.key,false))
   listen(window,'blur',pause)
+  // A dismissed dialog can leave keys going to its trigger or hidden input.
+  // Restore the game controls without resuming play on the visitor's behalf.
+  for(const dialog of document.querySelectorAll('dialog'))listen(dialog,'close',()=>{
+    if(paused&&ready())machine.focus({preventScroll:true})
+  })
   for(const event of ['visibilitychange','focusin'])listen(document,event,()=>{if(!ready())pause()})
   listen(window,'hashchange',()=>{if(!ready())pause()})
   paint()

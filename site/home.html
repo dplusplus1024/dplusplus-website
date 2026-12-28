@@ -249,10 +249,19 @@ dialog .close { position: absolute; top: .3rem; right: .3rem; width: 44px; heigh
   *, *::after, *::before { transition: none !important; }
 }
 
-/* The fixed ground is the original D++ tool gradient, held in place as the shelf scrolls. */
-[hidden] { display:none !important }
-body { min-height:100svh; }
-body[data-view="index"]::before { content:''; position:fixed; inset:0; z-index:-1; }
+body[data-view="index"]::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:none; }
+/* Safari can clip a fixed background at its translucent bars. Put the
+   gradient in the same scrollable grid cell as the gallery on touch screens.
+   The extra paint above and below stays inside the page, behind the rails. */
+@media (any-pointer:coarse) {
+  body[data-view="index"] { display:grid; grid-template-columns:minmax(0,1fr); }
+  body[data-view="index"] #outer, body[data-view="index"]::before { grid-area:1 / 1; }
+  body[data-view="index"]::before {
+    --bleed:5rem;
+    position:sticky; inset:calc(0px - var(--bleed)) 0 auto;
+    height:calc(100lvh + 2 * var(--bleed)); align-self:start;
+  }
+}
 
 .shelf {
   width:min(100%, var(--measure) + var(--gutter) * 2);
@@ -386,7 +395,9 @@ body[data-view="detail"] { overflow:hidden; }
   .location::after { animation:terminal-caret 1.4s steps(1) infinite; }
 }
 @keyframes terminal-caret { 0%,100% { opacity:1; } 65% { opacity:.17; } }
-#outer { min-height:100vh; min-height:100svh; display:flex; flex-direction:column; }
+/* Let the middle grow with the visible viewport. Keep art sized in svh
+   so collapsing the browser toolbar moves the footer without scaling the art. */
+#outer { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; }
 h1:focus { outline:none; }
 main[data-page="index"] { background:none; }
 main:not([data-page="index"]) .spread { grid-template-columns:45fr 48fr; gap:clamp(2.5rem,6vw,6rem); }
@@ -493,8 +504,8 @@ button:active .glint { scale:.65; }
   .opening .actions { gap:.6rem 1.25rem; }
   .opening .primary,.school .primary { flex:0 1 auto; }
   .opening .primary { padding-inline:1.18rem; }
-  .social { margin-top:.9rem; }
-  .bio p { margin:1rem auto 0; font-size:1.04rem; }
+  .bio p { margin-inline:auto; font-size:1.04rem; }
+  .bio p, .social { margin-top:clamp(.625rem, 10svh - 3.5rem, 1rem); }
 }
 @media (max-width:46rem) and (max-height:44rem) {
   main:not([data-page="index"]) .spread { gap:1.2rem; padding-block:1.45rem 1.65rem; }
@@ -965,6 +976,7 @@ html:has(#network-panel[open]) { overflow:hidden; }
 </dialog>
 
 <script>/* ROUTER */</script>
+<script>/* ARTWORK */</script>
 <script>/* WHOIS */</script>
 <script>/* SEARCH */</script>
 <script>/* TICKER */</script>

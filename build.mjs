@@ -12,7 +12,7 @@ const footerCSS=read('site/footer.css')
 const withFooter=html=>html.replace('</style>',()=>footerCSS+'</style>')
 const base=withFooter(read('site/home.html'))
   .replace('</style>',()=>read('site/whois.css')+'</style>')
-  .replace(/\/\* (ROUTER|WHOIS|SEARCH|TICKER) \*\//g, (_,key) => read('site/'+key.toLowerCase()+'.js'))
+  .replace(/\/\* (ROUTER|ARTWORK|WHOIS|SEARCH|TICKER) \*\//g, (_,key) => read('site/'+key.toLowerCase()+'.js'))
 const js=(await build({entryPoints:['intro/player.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020',legalComments:'inline'})).outputFiles[0].text
 const license=read('intro/THREE-LICENSE.txt')
 // Keep the first paint independent of the 3D engine and the offline archive.
