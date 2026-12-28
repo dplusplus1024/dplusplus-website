@@ -14,6 +14,10 @@ locally. On Vercel, `/skip` opens the same page with autoplay off.
 ## Edit the site
 
 - `site/home.html` contains the homepage, project index and styles.
+- The greeting defaults to plain text. Use `/?highlight=1` or
+  `/skip?highlight=1` to preview the green frame on desktop. The choice
+  applies only to that URL. The frame styles live in `intro/intro.css`.
+- `site/footer.css` is included in the homepage and each project document.
 - `site/router.js`, `site/search.js` and `site/ticker.js` handle navigation,
   search and the network ticker. The ticker can use saved values offline.
 - `site/projects/` holds each project document. The build embeds its

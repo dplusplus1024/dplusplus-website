@@ -7,7 +7,10 @@ import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
 process.chdir(dirname(fileURLToPath(import.meta.url)))
 const read=f=>readFileSync(f,'utf8')
-const base=read('site/home.html')
+// Each sandboxed project needs its own copy of the shared footer styles.
+const footerCSS=read('site/footer.css')
+const withFooter=html=>html.replace('</style>',()=>footerCSS+'</style>')
+const base=withFooter(read('site/home.html'))
   .replace(/\/\* (ROUTER|SEARCH|TICKER) \*\//g, (_,key) => read('site/'+key.toLowerCase()+'.js'))
 const js=(await build({entryPoints:['intro/player.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020',legalComments:'inline'})).outputFiles[0].text
 const license=read('intro/THREE-LICENSE.txt')
@@ -20,6 +23,7 @@ const heartCSS='@keyframes dplus-pulse{'+pulse.map(([t,k])=>t/period*100+'%{tran
 const text=read('intro/intro.css')+heartCSS+pinCSS
 const skip=`<button id="motion-skip" type="button" aria-label="Skip intro"><span>Skip<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 3 5 5-5 5m6-10 5 5-5 5"/></svg></span></button>`
 const early=`<script>
+document.documentElement.toggleAttribute('data-highlight',new URLSearchParams(location.search).get('highlight')==='1')
 if (!/[/]skip([.]html)?[/]?$/i.test(location.pathname) &&
     !new URLSearchParams(location.search).has('skip') &&
     (!location.hash||location.hash==='#home')) {
@@ -66,7 +70,7 @@ for (const name of readdirSync('site/images')) {
 for(const name of readdirSync('site/projects')) {
   if(!name.endsWith('.html'))continue
   const id=name.slice(0,-5)
-  const doc=read('site/projects/'+name).replace('../images/'+id+'.webp', () =>
+  const doc=withFooter(read('site/projects/'+name)).replace('../images/'+id+'.webp', () =>
     'data:image/webp;base64,'+readFileSync('site/images/'+id+'.webp').toString('base64'))
   writeFileSync('dist/projects/'+id+'.txt',doc)
 }

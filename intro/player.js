@@ -46,7 +46,7 @@ replay.id='motion-replay'
 replay.type='button'
 replay.innerHTML='<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v5h5M3.3 8a7 7 0 1 1 .4 5"/></svg><span class="word">Play<span class="suffix"> intro</span></span>'
 replay.setAttribute('aria-label','Play intro')
-if(!deck)$('footer a[href="#entropy"]').before(replay)
+if(!deck)home.append(replay)
 const glints=[[.09,.3,-.051,-.046],[.73,.066,.041,-.065],[.89,.66,.083,-.028],[.24,.78,-.064,.06],[.49,.125,.012,-.07],[.8,.25,.09,-.09]]
 const glow=document.createElement('span')
 glow.className='boot-glow'
@@ -96,8 +96,7 @@ function animatePage(t){
       const lift=1-.22*(1-p)+.054*Math.sin(u*Math.PI*2.2)*Math.sin(Math.PI*u)
       style.transform='translateY('+(1-p)*13+'px) scale('+lift+')'
     }else{
-      const y=type==='footer'?5:15
-      style.transform='translateY('+(1-p)*y+'px)'
+      style.transform='translateY('+(1-p)*15+'px)'
     }
   }
 }

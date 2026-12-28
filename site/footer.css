@@ -1,0 +1,14 @@
+:root { color-scheme:only light; }
+footer { background:var(--paper); }
+/* Draw a single rule through the gaps between text, heart and arrow. */
+footer .rail a { position:relative; }
+footer .rail a[href]:is(:hover,:focus-visible) { text-decoration:none; }
+footer .rail a:is(:hover,:focus-visible)::after {
+  content:"";
+  position:absolute;
+  inset-inline:0;
+  top:calc(50% + .55em);
+  border-bottom:max(1px,.075em) solid currentColor;
+  pointer-events:none;
+}
+a, .text-link, .rail button { text-decoration-skip-ink:none; }

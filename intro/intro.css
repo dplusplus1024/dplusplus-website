@@ -1,22 +1,30 @@
-/* A translated footer must not extend the page. Keep short screens scrollable
-   while the build runs, then restore the normal blue scrollbar. */
+/* Keep short screens scrollable during the build. */
 html[data-boot]{scrollbar-width:none}
 html[data-boot]::-webkit-scrollbar{display:none;width:0;height:0}
-[data-boot] #outer>footer{overflow:clip}
-[data-boot] [data-page=home] {position:relative;isolation:isolate;overflow:clip}
+[data-page=home]{position:relative}
+[data-boot] [data-page=home] {isolation:isolate;overflow:clip}
 #motion-skip{display:none}
 #motion-replay{display:none}
 @media screen{
   html:not([data-boot]) body[data-view=home] #motion-replay{
-    display:inline-flex;align-items:center;justify-content:center;min-width:44px;white-space:nowrap
+    display:inline-flex;align-items:center;justify-content:center;gap:.45em;
+    position:absolute;right:max(var(--gutter),(100% - var(--measure))/2);
+    bottom:clamp(.12rem,.8svh,.8rem);min-height:44px;min-width:44px;white-space:nowrap;
+    font:600 clamp(.8rem,1.04vw,.95rem)/1.25 var(--mono);color:var(--ultra)
   }
   #motion-replay svg{height:1.08em;width:1.08em;flex:none}
-  @media(min-width:34rem){
-    body[data-view=home] footer .rail{position:relative}
-    #motion-replay{position:absolute;left:50%;transform:translateX(-50%)}
+  #motion-replay:is(:hover,:focus-visible)::after{
+    content:"";position:absolute;inset-inline:0;top:calc(50% + .64em);border-bottom:1px solid
   }
-  @media(max-width:25rem){#motion-replay .suffix{display:none}}
-  @media(max-width:21rem){#motion-replay .word{display:none}}
+  @media(max-width:46rem){
+    body[data-view=home]:not(:has(#motion-deck)) main[data-page=home] .spread{padding-bottom:3.3rem}
+  }
+  @media(max-width:22.5rem) and (max-height:41.5rem){
+    body[data-view=home]:not(:has(#motion-deck)) main[data-page=home] .spread{
+      padding-block:.9rem 3.05rem;row-gap:.85rem
+    }
+    [data-page=home] .opening .intro{margin-block:.65rem .8rem}
+  }
 }
 [data-boot][data-suspended] header :is(.logo,nav[aria-label="Main"],.second),
 [data-boot][data-suspended] .monitor *{animation-play-state:paused!important}
@@ -73,7 +81,7 @@ html[data-boot]::-webkit-scrollbar{display:none;width:0;height:0}
 @keyframes dplus-draw{from{clip-path:inset(0 100% 0 0);opacity:0}to{clip-path:inset(0);opacity:1}}
 @keyframes dplus-nav{from{transform:translateY(-9px);opacity:0}}
 [data-boot] .opening{position:relative;z-index:2}
-[data-boot=loading] :is([data-page=home] .crt-set,[data-page=home] .opening,#outer > footer .rail){opacity:0}
+[data-boot=loading] :is([data-page=home] .crt-set,[data-page=home] .opening){opacity:0}
 [data-boot] [data-page=home] .crt-set:not([data-interactive]){pointer-events:none}
 [data-boot] [data-page=home] .opening:not([data-visible]){pointer-events:none}
 [data-boot=building] .computer .monitor *{animation:none!important}
@@ -102,12 +110,12 @@ html[data-boot]::-webkit-scrollbar{display:none;width:0;height:0}
 /* A single sheet behind both faces, sized to the ink of the greeting.
    Keep the H on its existing alignment with the copy and button. */
 @media screen and (min-width:60.01rem) and (hover:hover) and (pointer:fine){
-  [data-page=home] .opening h1{
+  [data-highlight] [data-page=home] .opening h1{
     position:relative;
     isolation:isolate;
     width:max-content;
   }
-  [data-page=home] .opening h1::before{
+  [data-highlight] [data-page=home] .opening h1::before{
     content:"";
     position:absolute;
     z-index:-1;

@@ -27,8 +27,7 @@ export const gestures=[
   ['.opening h1 em','italic',.21,.57],
   ['.opening .intro','copy',.41,.44],
   ['.opening .primary','key',.55,.49],
-  ['.opening #shuffle','link',.68,.44],
-  ['#outer > footer .rail','footer',.62,.45]
+  ['.opening #shuffle','link',.68,.44]
 ]
 // Optical keyframes. [seconds, focus X,Y,Z, vertical space in mm,
 // minimum horizontal space on phones, elevation, azimuth, camera roll].
