@@ -1,5 +1,9 @@
 :root { color-scheme:only light; }
 footer { background:var(--paper); }
+/* Request the bold face explicitly on touch devices, including iOS. */
+@media (any-pointer: coarse) {
+  footer .rail a { font-weight: 700; }
+}
 /* Draw a single rule through the gaps between text, heart and arrow. */
 footer .rail :is(a,button) { position:relative; }
 footer .rail :is(a[href],button):is(:hover,:focus-visible) { text-decoration:none; }
