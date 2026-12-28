@@ -43,6 +43,7 @@
    const width=btn.clientWidth
    if(!width)return
    const size=Math.min(1540,Math.ceil(width*Math.max(1.8,devicePixelRatio)))
+   if(rear.width===size && rear.height===size)return
    const ratio=size/1000
    rear.width=rear.height=size
    front.width=front.height=Math.ceil(size*1.4)
@@ -294,6 +295,7 @@
     if(!visible())return
     resize()
     stop()
+    btn.toggleAttribute('data-ready',true)
     if(motion.matches)play()
   }
 
@@ -307,7 +309,7 @@
   motion.addEventListener('change',enter)
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden && frame)stop()
-    if(!document.hidden && !ready)enter()
+    if(!document.hidden && !btn.hasAttribute('data-ready'))enter()
   })
   enter()
 })()

@@ -33,6 +33,7 @@ function handOver(){
   for(const a of chip.querySelector('.pin-lights').getAnimations({subtree:true}))a.pause()
 }
 const powerButton=shell.querySelector('.crt-power')
+const monitor=machine.querySelector('.monitor')
 let canvas=stage.querySelector('canvas')
 const deck=$('#motion-deck')
 const skip=$('#motion-skip')
@@ -114,7 +115,8 @@ function labelSwitch(on){
 }
 function reveal(t){
   const on=t>=beats.power
-  if(on)machine.style.setProperty('--lens-off',String(1-ease(t,beats.power,beats.power+.12)))
+  // Only the frame scrubber needs to position the LED by hand.
+  if(deck&&on)machine.style.setProperty('--lens-off',String(1-ease(t,beats.power,beats.power+.12)))
   labelSwitch(on)
   const state=on?'lit':'building'
   if(doc.dataset.boot!==state)doc.dataset.boot=state
@@ -128,8 +130,15 @@ function reveal(t){
   if(shell.dataset.fit!==fit)shell.dataset.fit=fit
   if(stage.hidden!==(fit==='ready'))stage.hidden=fit==='ready'
   shell.toggleAttribute('data-interactive',t>=beats.switch[1])
+  // Use the existing rest to rasterize the signal and the moving key. Rewind
+  // before contact so neither the power stroke nor the first CRT frame stalls.
+  const warming=!deck&&fit==='ready'&&t<beats.switch[0]-.32
+  if(warming!==shell.hasAttribute('data-warming')){
+    shell.toggleAttribute('data-warming',warming)
+    if(!warming)for(const a of monitor.getAnimations({subtree:true}))a.currentTime=0
+  }
   const press=ramp(t,...beats.switch)
-  switchTravel(press>0&&press<1?Math.sin(Math.PI*press)**2:0)
+  switchTravel(warming?.5:press>0&&press<1?Math.sin(Math.PI*press)**2:0)
   if(fit==='parts'){if(!glow.hidden)glow.hidden=true;return}
   // The CRT lights first. The two case stars settle as the other sparks fly out.
   const sincePower=t-beats.power
@@ -207,13 +216,13 @@ function stop(){
   if(deck&&active&&time>=beats.power)syncScreen()
 }
 function syncScreen(){
-  for(const a of machine.querySelector('.monitor').getAnimations({subtree:true})){
+  for(const a of monitor.getAnimations({subtree:true})){
     a.pause()
     a.currentTime=(time-beats.power)*1000
   }
 }
 function resumeScreen(){
-  if(deck)for(const a of machine.querySelector('.monitor').getAnimations({subtree:true})){
+  if(deck)for(const a of monitor.getAnimations({subtree:true})){
     if(a.playState==='paused')a.play()
   }
 }
@@ -232,6 +241,7 @@ function finish(){
   opening.removeAttribute('data-visible')
   glow.remove()
   delete shell.dataset.fit
+  shell.removeAttribute('data-warming')
   switchTravel(0)
   shell.removeAttribute('data-interactive')
   gems[0].style.removeProperty('--gleam-a')
@@ -348,9 +358,9 @@ function loop(now){
   const wall=last?Math.max(0,now-last)*.001:0
   let next=time+step(now)*speed
   // First paint of the static homepage can consume a few refreshes. Count
-  // that time as part of the rest, never skip the physical switch travel.
-  if(time>=beats.landed&&time<beats.switch[0]&&wall>.05){
-    next=Math.min(beats.switch[0],time+wall*speed)
+  // that time as part of the rest but leave time to rewind before contact.
+  if(time>=beats.landed&&time<beats.switch[0]-.16&&wall>.05){
+    next=Math.min(beats.switch[0]-.16,time+wall*speed)
     cadence=carry=0
   }
   if(next>=beats.end)return finish()

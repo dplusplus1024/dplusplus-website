@@ -191,7 +191,7 @@ export function pressControls(shell,reduced){
   }
   function draw(){
     const pressure=Math.max(boot,travel.get(power)?.p||0)
-    shell.style.setProperty('--switch-travel',String(pressure))
+    button.style.setProperty('--switch-travel',shell.hasAttribute('data-warming')?'0':String(pressure))
     layer.hidden=!pressure&&!travel.size
     if(layer.hidden)return
     ctx.clearRect(0,0,unit,height)

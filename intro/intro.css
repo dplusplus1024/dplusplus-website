@@ -55,6 +55,9 @@ body[data-view=home] #outer>footer a[href="#entropy"]{display:none}
 [data-boot] [data-build-stage] canvas{will-change:transform}
 [data-boot] .computer>.mouse-cord{will-change:transform}
 [data-boot] .computer .monitor{will-change:transform}
+[data-boot] .crt-power svg{will-change:translate}
+[data-boot] .computer .hardware{will-change:transform}
+[data-boot] .computer::after{will-change:opacity}
 [data-boot] .computer .glint{will-change:transform}
 [data-boot] .crt-set .press-surface{will-change:transform}
 [data-boot] [data-build-stage][hidden]{visibility:hidden}
@@ -90,9 +93,10 @@ body[data-view=home] #outer>footer a[href="#entropy"]{display:none}
 [data-boot=loading] :is([data-page=home] .crt-set,[data-page=home] .opening){opacity:0}
 [data-boot] [data-page=home] .crt-set:not([data-interactive]){pointer-events:none}
 [data-boot] [data-page=home] .opening:not([data-visible]){pointer-events:none}
-[data-boot=building] .computer .monitor *{animation:none!important}
-/* The opaque CRT glass hides the prepainted signal until power-on. */
-[data-boot=building] .monitor{z-index:-1}
+/* Warm the CRT and switch behind the opaque case, then hold frame zero. */
+[data-boot=building] .crt-set:not([data-fit=ready]) .monitor *{animation:none!important}
+[data-boot=building] .crt-set[data-fit=ready]:not([data-warming]) .monitor *{animation-play-state:paused!important}
+[data-boot=building] .monitor,[data-warming] .press-surface{z-index:-1}
 [data-boot] .boot-glow i {will-change:transform}
 /* Unlit lens on the same 1254-unit face as mold.js. Reflected light stays
    on the curved glass even with the emitter off. */
@@ -106,11 +110,11 @@ body[data-view=home] #outer>footer a[href="#entropy"]{display:none}
     radial-gradient(circle closest-side,#a4c993 0%,#85ab7e 23%,#628964 31%,#3c544e 35%,
       #626b87 37%,#e7ecff 40%,#a5a5cf 44%,#a5a5cfac 52%,transparent 74%)
 }
-[data-boot=building] .computer::after{opacity:1}
-[data-boot=lit] .computer::after{opacity:var(--lens-off,0)}
+[data-boot=building] .computer::after{opacity:1;transition:none}
+[data-boot=lit] .computer::after{opacity:var(--lens-off,0);transition:opacity .12s ease-in-out}
+[data-boot]:has(#motion-deck) .computer::after{transition:none}
 [data-boot] .computer .g1{transform:scale(var(--gleam-a,0))}
 [data-boot] .computer .g2{transform:scale(var(--gleam-b,0))}
-[data-boot] .computer::after{transition:none}
 [data-boot] .opening .actions .primary{transform-origin:50% 100%}
 [data-boot] .opening h1{position:relative}
 /* A single sheet behind both faces, sized to the ink of the greeting.

@@ -10,6 +10,8 @@
 }
 .loupe-button{position:relative;display:block;width:100%;aspect-ratio:1;outline-offset:6px;
   overflow:visible;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+/* Reserve the full square until the glass, logo and charms can paint together. */
+.loupe-button:not([data-ready]){visibility:hidden}
 .loupe-button *{display:block;position:absolute;pointer-events:none;-webkit-user-drag:none}
 .scope-rig,.scope-window,.scope-shell,.scope-window canvas{inset:0;width:100%;height:100%}
 .scope-rig{transform-origin:49.9% 26%;transform:translate(-3.15%,5.07%) rotate(-29deg);isolation:isolate}
