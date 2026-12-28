@@ -18,7 +18,7 @@ locally. On Vercel, `/skip` opens the same page with autoplay off.
   `/skip?highlight=1` to preview the green frame on desktop. The choice
   applies only to that URL. The frame styles live in `intro/intro.css`.
 - `site/footer.css` is included in the homepage and each project document.
-- Replay replaces Entropy at the right end of the homepage footer.
+- Replay replaces the X profile link at the right end of the homepage footer.
   Compare `/skip` with `/skip?replay=left` and `/skip?replay=right` to
   try either gradient corner without waiting for the intro.
 - `site/router.js`, `site/search.js` and `site/ticker.js` handle navigation,

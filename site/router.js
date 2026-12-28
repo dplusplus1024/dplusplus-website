@@ -10,7 +10,7 @@
   const aliases = {lnurl:'invoice-retriever',decode:'lightning-invoice-decoder',offer:'bip-353-addresses',pow:'index'}
   const catalog = new Map([...projects.querySelectorAll('a')].map(a=>[a.hash.slice(1),a]))
   const modes = [...outer.querySelectorAll('[data-mode]')]
-  const topLinks = [...outer.querySelectorAll('header a, footer a[href="#entropy"]')]
+  const topLinks = [...outer.querySelectorAll('header a')]
   let active = null
   let lastIndex = null
   let shelfNumber = 0
