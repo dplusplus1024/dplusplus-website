@@ -58,7 +58,7 @@ const site=base
   .replaceAll('Turn off CRT','Turn off computer')
   .replace('</head>',()=>'<style>'+text+'</style>'+early+'</head>')
   .replace(/<body\b[^>]*>/,body=>body+skip)
-  .replace('<main data-page="home">',()=>'<main data-page="home"><div data-build-stage aria-hidden="true">'+poster()+'<canvas></canvas></div>')
+  .replace('<main data-page="home">',()=>'<main data-page="home"><div data-build-stage aria-hidden="true">'+poster()+'</div>')
   .replace('</body>',()=> '<script>/*! '+license+' */\n'+js.replace(/<\/script/gi,'<\\/script')+'</script></body>')
 
 writeFileSync('dist/index.html',site)

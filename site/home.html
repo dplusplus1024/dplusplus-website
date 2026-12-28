@@ -409,9 +409,8 @@ main:not([data-page="index"]) .intro, .bio p { max-width:34ch; line-height:1.42;
 }
 .hardware, .telephone {
   display:block; position:relative;
-}
-.hardware, .telephone, .computer > .mouse-cord {
-  filter:drop-shadow(0 3.35cqi 2.9cqi #62279140) drop-shadow(.45cqi .9cqi .5cqi #411b8627);
+  filter:drop-shadow(0 3.35cqi 2.9cqi rgb(98 39 145 / calc(var(--ground,1)*64/255)))
+         drop-shadow(.45cqi .9cqi .5cqi rgb(65 27 134 / calc(var(--ground,1)*39/255)));
 }
 .mouse-cord { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .hardware .keepsake { position:relative; }
@@ -701,6 +700,7 @@ html:has(#network-panel[open]) { overflow:hidden; }
             <use href="#cord-path" stroke="#2749ff" stroke-width="9" x="-2" y="-2"/>
             <use href="#cord-path" stroke="url(#cord-sheen)" stroke-width="2.5" x="-3" y="-3"/>
           </svg>
+          <canvas aria-hidden="true"></canvas>
           <img class="keepsake" fetchpriority="high" src="/images/computer.webp" alt="A translucent computer with a deep, tapered CRT and a cobalt mouse" width="1254" height="1254" draggable="false">
         </span>
         <svg class="monitor" aria-hidden="true" viewBox="0 0 1254 1254" xmlns="http://www.w3.org/2000/svg">

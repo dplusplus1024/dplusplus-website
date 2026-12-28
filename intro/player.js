@@ -1,5 +1,5 @@
 import {pinPose,projectPulse,sway} from './pin-pulse.js'
-import {production,prepare,ease,ramp} from './motion.js'
+import {production,prepare,ease,ramp,groundWeight} from './motion.js'
 import {baked} from './baked.js'
 import {pressControls} from './press.js'
 import {beats,mixes,gestures,stops,firstCut} from './score.js'
@@ -34,7 +34,7 @@ function handOver(){
 }
 const powerButton=shell.querySelector('.crt-power')
 const monitor=machine.querySelector('.monitor')
-let canvas=stage.querySelector('canvas')
+let canvas=machine.querySelector('.hardware canvas')
 const deck=$('#motion-deck')
 const skip=$('#motion-skip')
 const opening=home.querySelector('.opening')
@@ -68,17 +68,19 @@ const script=gestures.map(([selector,type,delay,length])=>({el:$(selector),type,
 let scene,active=false,playing=false,failed=false,useFilm=false
 let setup,initialHeart=1
 let take=firstCut,time=0,frame=0,last=0,rate=1,lastPhase=-1
-let size,graphicsTimer,lastCable=-1
+let size,graphicsTimer,lastCable=-1,lastGround=1
 function measure(){
-  const r=stage.getBoundingClientRect(),box=home.querySelector('.object-holder').getBoundingClientRect()
-  // Measure layout before any animation transforms, without moving the final artwork.
-  const host=shell.parentElement, base=host.getBoundingClientRect()
-  const stageWidth=parseFloat(getComputedStyle(shell).width)
-  const next={width:r.width,height:r.height,stage:stageWidth,ox:base.x-r.x+(box.width-stageWidth)/2,oy:base.y-r.y}
+  const r=stage.getBoundingClientRect(),box=hardware.getBoundingClientRect()
+  const next={width:r.width,height:r.height,stage:box.width,ox:box.x-r.x,oy:box.y-r.y}
   if(size&&size.bound===scene?.resize&&Object.keys(next).every(key=>size[key]===next[key]))return false
   size=next
   size.bound=scene?.resize
-  if(r.width>0&&r.height>0&&stageWidth>0)scene?.resize(size)
+  // The canvas covers the full shot but lives inside the final hardware
+  // layer. Keep its camera origin fixed relative to the poster.
+  Object.assign(canvas.style,{
+    left:-size.ox+'px',top:-size.oy+'px',width:size.width+'px',height:size.height+'px'
+  })
+  if(r.width>0&&r.height>0&&box.width>0)scene?.resize(size)
   return true
 }
 let previousPageTime
@@ -113,6 +115,13 @@ function labelSwitch(on){
     powerButton.setAttribute('aria-label',label)
   }
 }
+function groundShadow(weight){
+  if(lastGround===weight)return
+  hardware.style.filter=weight===0?'none':''
+  lastGround=weight
+  if(weight===1)hardware.style.removeProperty('--ground')
+  else hardware.style.setProperty('--ground',weight)
+}
 function reveal(t){
   const on=t>=beats.power
   // Only the frame scrubber needs to position the LED by hand.
@@ -130,15 +139,11 @@ function reveal(t){
   }
   if(fit==='case'||shell.dataset.fit==='case'){
     powerButton.style.opacity=fit==='case'?String(ease(handoff,0,.09)):''
-    hardware.style.opacity=fit==='case'?String(ease(handoff,.09,.18)):''
+    art.style.opacity=fit==='case'?String(ease(handoff,.09,.18)):''
   }
-  if(shell.dataset.fit!==fit){
-    // Let the cord cast its own shadow while it draws behind the 3D mouse.
-    // Seat both in the same shadow layer before the power-on pause.
-    if(fit==='case')machine.insertBefore(cable,hardware)
-    else if(cable.parentElement!==hardware)hardware.prepend(cable)
-    shell.dataset.fit=fit
-  }
+  // The cord, animated parts and interactive artwork always cast one shadow.
+  groundShadow(groundWeight(t))
+  if(shell.dataset.fit!==fit)shell.dataset.fit=fit
   if(stage.hidden!==(fit==='ready'))stage.hidden=fit==='ready'
   shell.toggleAttribute('data-interactive',t>=beats.switch[1])
   // Prepare only the CRT during the hold. Leave the original switch face
@@ -251,14 +256,14 @@ function finish(){
   delete doc.dataset.suspended
   opening.removeAttribute('data-visible')
   glow.remove()
-  hardware.style.opacity=powerButton.style.opacity=''
+  art.style.opacity=powerButton.style.opacity=''
+  groundShadow(1)
   delete shell.dataset.fit
   shell.removeAttribute('data-warming')
   switchTravel(0)
   shell.removeAttribute('data-interactive')
   gems[0].style.removeProperty('--gleam-a')
   gems[1].style.removeProperty('--gleam-b')
-  if(cable.parentElement!==hardware)hardware.prepend(cable)
   decoding=false
   resumeScreen()
   cable.style.removeProperty('stroke-dasharray')
@@ -281,11 +286,11 @@ function useRecording(){
   setup?.return()
   setup=null
   useFilm=true
-  const next=document.createElement('canvas')
+  const next=canvas.cloneNode(false)
   canvas.replaceWith(next)
   canvas=next
   scene?.dispose()
-  scene=active?baked(canvas,fallback):null
+  scene=active?baked(canvas,stage,fallback):null
   // The recording follows the close-up camera. Keep the transport usable.
   if(deck){
     for(const button of deck.querySelectorAll('[data-take]')){
@@ -405,7 +410,7 @@ function enter(){
   }
   try{
     if(!scene){
-      if(useFilm)scene=baked(canvas,fallback)
+      if(useFilm)scene=baked(canvas,stage,fallback)
       else if(!deck)setup=prepare(canvas)
       else try{scene=production(canvas)}catch{useRecording()}
     }

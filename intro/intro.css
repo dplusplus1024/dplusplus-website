@@ -50,10 +50,12 @@ body[data-view=home] #outer>footer .footer-social{display:none}
   #motion-skip:is(:hover,:focus-visible,:active) span{background:var(--ultra);border-color:var(--ultra);color:var(--beam)}
 }
 [data-build-stage]{display:none;position:absolute;inset:0;pointer-events:none;z-index:1;overflow:clip}
-[data-build-stage] canvas{height:100%;width:100%;display:block}
+.hardware>canvas{display:none;position:absolute;pointer-events:none}
+[data-boot] .crt-set:not([data-fit=ready]) .computer{overflow:visible}
+[data-boot] .crt-set:is([data-fit=parts],[data-fit=case]) .hardware{visibility:visible}
+[data-boot] .crt-set:is([data-fit=parts],[data-fit=case]) .hardware>canvas{display:block}
+[data-boot] [data-fit=parts] .hardware :is(.keepsake,.mouse-cord){visibility:hidden}
 [data-boot] [data-build-stage]{display:block;contain:layout paint}
-[data-boot] [data-build-stage] canvas{will-change:transform}
-[data-boot] .computer>.mouse-cord{will-change:transform}
 [data-boot] .computer .monitor{will-change:transform}
 [data-boot] .crt-power svg{will-change:translate}
 [data-boot] .computer::after{will-change:opacity}
@@ -61,12 +63,9 @@ body[data-view=home] #outer>footer .footer-social{display:none}
 [data-boot] .crt-set .press-surface{will-change:transform}
 [data-boot] [data-build-stage][hidden]{visibility:hidden}
 [data-boot] [data-page=home] .crt-set:not([data-fit=ready]){visibility:hidden}
-[data-boot] [data-fit=case] .computer>.mouse-cord{visibility:visible}
-/* Once the camera docks, use the live button while the last keys land.
-   Clip the existing case artwork to its switch recess, leaving the cord behind. */
-[data-boot] [data-fit=case] .computer{isolation:auto}
-[data-boot] [data-fit=case] :is(.hardware,.crt-power){visibility:visible;z-index:2}
-[data-boot] [data-fit=case] .hardware{clip-path:inset(66.45% 29.1% 25% 62.94% round .95%)}
+/* Only the live switch face covers the assembly. The cord stays behind it. */
+[data-boot] [data-fit=case] .crt-power{visibility:visible}
+[data-boot] [data-fit=case] .keepsake{clip-path:inset(66.45% 29.1% 25% 62.94% round .95%)}
 .press-surface{position:absolute;pointer-events:none;inset:62.998405% 0 auto;width:100%;height:auto}
 .crt-set{user-select:none;-webkit-touch-callout:none}
 /* Give small screens a full tap target above the last row of keys. */
@@ -84,7 +83,7 @@ body[data-view=home] #outer>footer .footer-social{display:none}
 .chip-cover{display:none;position:absolute;top:50%;left:50%;translate:-50% -50%;
   width:min(100cqh,104.444444cqw);aspect-ratio:1;background-size:100% 100%}
 [data-boot=loading] .chip-cover,[data-boot] [data-build-stage]:is([data-start],[data-wait]) .chip-cover{display:block}
-[data-boot] [data-build-stage]:is([data-start],[data-wait]) canvas{opacity:0}
+[data-boot] [data-build-stage]:is([data-start],[data-wait]) ~ .spread .hardware>canvas{opacity:0}
 .enamel{position:absolute;inset:0;will-change:transform;animation:dplus-pulse .96s cubic-bezier(.33,0,.67,1) infinite}
 .enamel svg{display:block;width:100%;height:100%}
 [data-suspended] .enamel{animation-play-state:paused}

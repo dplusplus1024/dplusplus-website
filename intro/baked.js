@@ -1,4 +1,4 @@
-import {opticallyFit,castShadow,ease} from './motion.js'
+import {opticallyFit} from './motion.js'
 
 // The offline edition embeds this payload. The hosted edition loads it only
 // on demand. A scriptless document keeps the homepage's original CSP intact.
@@ -43,10 +43,9 @@ function loadRecording(ready,fail){
 
 // The same transparent assembly, rendered once in Chrome. Only the hardware
 // is recorded. The text, Skip control, final CRT and buttons remain live.
-export function baked(canvas,onError){
+export function baked(canvas,stage,onError){
   const ctx=canvas.getContext('2d')
   if(!ctx)throw Error('Canvas is unavailable')
-  const stage=canvas.parentElement
   // A streaming parser can expose a partial <script> text node for many
   // frames. Never parse the offline payload until its closing tag is in.
   if(!recording&&document.readyState!=='loading'&&document.getElementById('baked-intro'))readRecording(document)
@@ -77,7 +76,6 @@ export function baked(canvas,onError){
     const scale=w/source.width
     ctx.drawImage(image,layout.width*cx-w*x+left*scale,layout.height*cy-h*y+top*scale,
       image.width*scale,image.height*scale)
-    castShadow(canvas,layout.stage,ease(at,4.88,5.8))
     shown=i
     stage.removeAttribute('data-wait')
   }

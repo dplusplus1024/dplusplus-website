@@ -120,12 +120,8 @@ function shineCanvas(){
   tex.colorSpace=T.SRGBColorSpace
   return tex
 }
-export function castShadow(canvas,w,ground){
-  if(canvas.shadowStage===w && canvas.shadowWeight===ground)return
-  canvas.shadowStage=w
-  canvas.shadowWeight=ground
-  canvas.style.filter=ground ? 'drop-shadow(0 '+w*.0335+'px '+w*.029+'px rgba(98,39,145,'+ground*.25+')) drop-shadow('+w*.0045+'px '+w*.009+'px '+w*.005+'px rgba(65,27,134,'+ground*.153+'))':'none'
-}
+// Trade the tray's contact shadow for the continuous hardware shadow.
+export const groundWeight=t=>ease(t,4.88,5.8)
 export function production(canvas){
   // The study's scrubber and the offline renderer need a frame synchronously.
   const setup=prepare(canvas)
@@ -232,9 +228,7 @@ export function* prepare(canvas){
     }
     shadow.visible=t<beats.docked
     shadow.position.y=caseParts.tray.position.y-6
-    const ground=ease(t,4.88,5.8)
-    shadow.material.opacity=(mode==='stack'?.25:.28*ease(t,3.79,4.32))*(1-ground)
-    castShadow(canvas,bounds.stage,ground)
+    shadow.material.opacity=(mode==='stack'?.25:.28*ease(t,3.79,4.32))*(1-groundWeight(t))
     for(const {star,at,size} of pulses){
       const life=ramp(t,at-.09,at+.21)
       star.visible=life>0&&life<1
