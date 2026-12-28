@@ -98,6 +98,23 @@ test('ELIZA keeps provider errors and incomplete output private', async t => {
   }
 })
 
+test('provider diagnostics retain only a recognized reason and HTTP status', async t => {
+  const env = process.env.VERCEL
+  process.env.VERCEL = '1'
+  t.after(() => {
+    if (env === undefined) delete process.env.VERCEL
+    else process.env.VERCEL = env
+  })
+  const warn = t.mock.method(console, 'warn', () => {})
+  const { ask } = await setup(t, () => Response.json({
+    error: { code: 'credit_balance_exhausted', type: 'insufficient_quota', message: 'private account data' }
+  }, { status: 429 }))
+  const result = await ask()
+  assert.equal(result.status, 429)
+  assert.equal(await result.text(), '')
+  assert.deepEqual(warn.mock.calls[0].arguments, ['ELIZA provider status', 429, 'credit_balance_exhausted'])
+})
+
 test('the per-address limit blocks excess calls and resets after one minute', async t => {
   let now = Date.now()
   t.mock.method(Date, 'now', () => now)

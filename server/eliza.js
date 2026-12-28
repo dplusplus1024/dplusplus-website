@@ -32,6 +32,25 @@ function allow(request) {
 const headers = { 'Cache-Control': 'private, no-store' }
 const empty = status => new Response(null, { status, headers })
 
+// Keep operational errors distinguishable without ever printing arbitrary
+// upstream data, which can include account identifiers or request text.
+const reasons = new Set([
+  'credit_balance_exhausted', 'organization_spend_limit_exceeded',
+  'project_spend_limit_exceeded', 'api_key_spend_limit_exceeded',
+  'organization_usage_limit_exceeded', 'insufficient_quota',
+  'rate_limit_exceeded', 'rate_limit_error', 'slow_down',
+  'model_not_found', 'unsupported_parameter', 'invalid_api_key'
+])
+
+async function providerError(response) {
+  if (process.env.VERCEL) {
+    const { error } = await response.json().catch(() => null) || {}
+    const reason = [error?.code, error?.type].find(value => reasons.has(value)) || 'other'
+    console.warn('ELIZA provider status', response.status, reason)
+  }
+  return empty(response.status === 429 ? 429 : 503)
+}
+
 export async function eliza(request) {
   if (request.method !== 'POST') return empty(405)
   if (request.headers.get('origin') !== new URL(request.url).origin) return empty(403)
@@ -68,11 +87,7 @@ export async function eliza(request) {
         input: turns.map((content, i) => ({ role: i % 2 ? 'assistant' : 'user', content }))
       })
     })
-    if (!response.ok) {
-      // Report only a status code. Never log the dialogue or upstream body.
-      if (process.env.VERCEL) console.warn('ELIZA provider status', response.status)
-      return empty(response.status === 429 ? 429 : 503)
-    }
+    if (!response.ok) return providerError(response)
     const result = await response.json()
     const reply = result.output?.find(block => block.type === 'message')?.content
       ?.find(part => part.type === 'output_text')?.text?.trim()
