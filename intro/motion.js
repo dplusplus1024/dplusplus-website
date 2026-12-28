@@ -34,14 +34,14 @@ export function opticallyFit(t,mode,size){
   const finalX=(ox+stage*684/1254)/w, finalY=(oy+stage*871/1254)/h
   const sceneX=(ox+.5*stage)/w,sceneY=(oy+.5*stage)/h
   const [x,y,z,vertical,horizontal,pitch,turn,roll]=lens(t)
-  const pan=ease(t,3.35,4.58),join=ease(t,5.42,6.92)
+  const pan=ease(t,3.35,4.58),join=ease(t,5.42,beats.framed)
   const focus=new T.Vector3(x,y,z)
   // Overscan the offline capture so a portrait viewport can see the full
   // depth of the board when its horizontal framing is tighter than desktop.
   if(size.overscan)return [focus,blend(vertical*h/stage,fov,join),pitch,turn,roll,
     blend(.5,finalX,join),blend(.5,finalY,join),size]
   if(mode==='stack'){
-    const pull=ease(t,0,3.91),settle=ease(t,5.04,6.92)
+    const pull=ease(t,0,3.91),settle=ease(t,5.04,beats.framed)
     focus.set(blend(10,0,pull),blend(blend(84,52,pull),0,settle),blend(-32,0,pull))
     return [focus,blend(blend(366,480,pull)*h/stage,fov,settle),
       blend(blend(36,49,pull),13,settle),blend(blend(-22,26,pull),17.5,settle),0,

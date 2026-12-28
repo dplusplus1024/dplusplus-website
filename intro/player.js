@@ -120,15 +120,17 @@ function reveal(t){
   labelSwitch(on)
   const state=on?'lit':'building'
   if(doc.dataset.boot!==state)doc.dataset.boot=state
-  // The GPU draws every moving part until the whole machine is still.
-  // Keep the real cable behind the mouse while its plug seats.
-  const fit=t<beats.docked?'parts':t<beats.landed?'case':'ready'
-  if(t>=beats.docked&&!decoding){
+  // Once the camera settles, bring the live glyph up to full white before
+  // covering the 3D one. Fading the blue face in at the same time dims both.
+  const handoff=t-beats.framed
+  const fit=handoff<0?'parts':t<beats.landed?'case':'ready'
+  if(handoff>=0&&!decoding){
     decoding=true
     art.decode?.().catch(()=>{})
   }
   if(fit==='case'||shell.dataset.fit==='case'){
-    hardware.style.opacity=powerButton.style.opacity=fit==='case'?String(ease(t,beats.docked,beats.docked+.18)):''
+    powerButton.style.opacity=fit==='case'?String(ease(handoff,0,.09)):''
+    hardware.style.opacity=fit==='case'?String(ease(handoff,.09,.18)):''
   }
   if(shell.dataset.fit!==fit)shell.dataset.fit=fit
   if(stage.hidden!==(fit==='ready'))stage.hidden=fit==='ready'

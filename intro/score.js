@@ -13,7 +13,7 @@ export const beats={
   left:[4.86,5.27],right:[4.97,5.39],front:[5.08,5.58],lid:[5.29,5.78],
   tube:[5.54,6.25],orient:[5.86,6.17],bucket:[6.01,6.56],wall:[6.18,6.69],
   glass:[6.23,6.80],crown:[6.39,6.97],bezel:[6.61,7.25],
-  sheen:[6.84,7.31],docked:7.32,
+  sheen:[6.84,7.31],framed:6.92,docked:7.32,
   keyboard:[6.98,7.39],keys:[7.34,8.00],mouse:[7.23,7.81],cord:[7.35,7.72],
   landed,switch:[press,press+.18],power:press+.10,end:press+.84
 }
@@ -46,7 +46,7 @@ export const shots=[
   [5.13,  0, 50,  0, 406,478,28, 27,  0],
   [5.74,  0,113,  0, 470,482,20, 34,  0],
   [6.10,  0,142,  0, 472,482,16, 28,  0],
-  [6.92,  0,  0,  0, 482,482,13,17.5, 0],
+  [beats.framed,  0,  0,  0, 482,482,13,17.5, 0],
   [beats.end,0,0,  0, 482,482,13,17.5, 0]
 ]
 export const stops=[
