@@ -44,10 +44,14 @@ const onHome=()=>document.body.dataset.view==='home'
 const replay=document.createElement('button')
 replay.id='motion-replay'
 replay.type='button'
-replay.toggleAttribute('data-right',new URLSearchParams(location.search).get('replay')==='right')
+const corner=new URLSearchParams(location.search).get('replay')
+if(corner==='left'||corner==='right')replay.dataset.corner=corner
 replay.innerHTML='<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v5h5M3.3 8a7 7 0 1 1 .4 5"/></svg><span class="word">Play<span class="suffix"> intro</span></span>'
 replay.setAttribute('aria-label','Play intro')
-if(!deck)home.append(replay)
+if(!deck){
+  const target=replay.dataset.corner?home:$('#outer > footer .rail')
+  target.append(replay)
+}
 const glints=[[.09,.3,-.051,-.046],[.73,.066,.041,-.065],[.89,.66,.083,-.028],[.24,.78,-.064,.06],[.49,.125,.012,-.07],[.8,.25,.09,-.09]]
 const glow=document.createElement('span')
 glow.className='boot-glow'

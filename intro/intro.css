@@ -4,28 +4,37 @@ html[data-boot]::-webkit-scrollbar{display:none;width:0;height:0}
 [data-page=home]{position:relative}
 [data-boot] [data-page=home] {isolation:isolate;overflow:clip}
 #motion-skip{display:none}
-#motion-replay{
-  display:none;
-  --replay-edge:max(var(--gutter),(100% - var(--measure))/2);
-  left:var(--replay-edge)
-}
-#motion-replay[data-right]{left:auto;right:var(--replay-edge)}
+#motion-replay{display:none}
 @media screen{
   html:not([data-boot]) body[data-view=home] #motion-replay{
     display:inline-flex;align-items:center;justify-content:center;gap:.45em;
-    position:absolute;
-    bottom:clamp(.12rem,.8svh,.8rem);min-height:44px;min-width:44px;white-space:nowrap;
-    font:600 clamp(.8rem,1.04vw,.95rem)/1.25 var(--mono);color:var(--ultra)
+    min-height:44px;min-width:44px;white-space:nowrap
   }
   #motion-replay svg{height:1.08em;width:1.08em;flex:none}
-  #motion-replay:is(:hover,:focus-visible)::after{
+  body[data-view=home] footer a[href="#entropy"]{margin-inline-start:auto}
+  footer #motion-replay{margin-inline-start:clamp(.75rem,3.8vw,3.5rem)}
+  @media(max-width:23.25rem){
+    footer #motion-replay .suffix{display:none}
+  }
+  @media(max-width:21rem){
+    body[data-view=home] footer:has(#motion-replay) a[href="#entropy"] span{display:none}
+  }
+  /* Preserve the gradient placements for the two corner comparison URLs. */
+  main #motion-replay{
+    --replay-edge:max(var(--gutter),(100% - var(--measure))/2);
+    position:absolute;bottom:clamp(.12rem,.8svh,.8rem);
+    font:600 clamp(.8rem,1.04vw,.95rem)/1.25 var(--mono);color:var(--ultra)
+  }
+  #motion-replay[data-corner=left]{left:var(--replay-edge)}
+  #motion-replay[data-corner=right]{right:var(--replay-edge)}
+  main #motion-replay:is(:hover,:focus-visible)::after{
     content:"";position:absolute;inset-inline:0;top:calc(50% + .64em);border-bottom:1px solid
   }
   @media(max-width:46rem){
-    body[data-view=home]:not(:has(#motion-deck)) main[data-page=home] .spread{padding-bottom:3.3rem}
+    main[data-page=home]:has(#motion-replay) .spread{padding-bottom:3.3rem}
   }
   @media(max-width:22.5rem) and (max-height:41.5rem){
-    body[data-view=home]:not(:has(#motion-deck)) main[data-page=home] .spread{
+    main[data-page=home]:has(#motion-replay) .spread{
       padding-block:.9rem 3.05rem;row-gap:.85rem
     }
     [data-page=home] .opening .intro{margin-block:.65rem .8rem}
