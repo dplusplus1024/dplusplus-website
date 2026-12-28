@@ -41,6 +41,15 @@ password, change the variable and redeploy. Sessions last seven days and
 are scoped to one host. Older deployments retain the values used when
 they were built.
 
+For a temporary share link, generate 32 random bytes encoded as base64url.
+Set the sensitive Vercel variable `DPLUS_PREVIEW_SHARE` to the expiration time
+in Unix seconds, a dot and the lowercase SHA-256 hex digest of that encoded
+string. Redeploy and share `/?share=<encoded-string>#whois` privately. Anyone
+with the link can view the entire preview until expiry. The redirect removes
+the query and keeps the page fragment. To revoke access early on the current
+deployment, remove or rotate the variable and redeploy. Keep the link itself
+out of Git. The password gate works without this optional variable.
+
 The password protects the deployed draft. The GitHub source and artwork
 are public. Keep credentials, development exports and any private work out
 of this repository. Leave the existing live domains in place until launch.

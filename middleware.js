@@ -1,5 +1,5 @@
 import { next } from '@vercel/functions'
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 
 export const config = { runtime: 'nodejs' }
 
@@ -21,11 +21,35 @@ function equal(left, right) {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
-function validSession(request, key, now) {
+// Only the expiry and SHA-256 digest of the random link are stored on Vercel.
+// Bind its cookie to both so rotating the link also invalidates shared sessions.
+function activeShare(key, now) {
+  const match = process.env.DPLUS_PREVIEW_SHARE?.trim().match(/^(\d{10})\.([a-f0-9]{64})$/)
+  if (!match || Number(match[1]) <= now) return null
+  const [, expires, digest] = match
+  return {
+    digest,
+    maxAge: Number(expires) - now,
+    session: expires + '.' + sign(key, 'share:' + expires + ':' + digest)
+  }
+}
+
+function validSession(request, key, now, share) {
   const token = request.headers.get('cookie')?.split(';')
     .map(s => s.trim()).find(s => s.startsWith(cookie + '='))?.slice(cookie.length + 1)
   const match = token?.match(/^(\d{10})\.([a-zA-Z0-9_-]{43})$/)
-  return match && Number(match[1]) > now && equal(match[2], sign(key, 'session:' + match[1]))
+  if (!match || Number(match[1]) <= now) return false
+  return equal(match[2], sign(key, 'session:' + match[1])) || (share && equal(token, share.session))
+}
+
+function enter(path, token, maxAge) {
+  // Omit the query and let the browser carry its original fragment (e.g. #whois).
+  const location = ['/skip', '/skip.html'].includes(path) ? '/skip' : '/'
+  const response = new Response(null, { status: 303, headers: { ...headers, Location: location } })
+  if (token) {
+    response.headers.set('Set-Cookie', cookie + '=' + token + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + maxAge)
+  }
+  return response
 }
 
 function login(failed = false) {
@@ -64,6 +88,7 @@ export default async function middleware(request) {
   const key = process.env.DPLUS_PREVIEW_PASSWORD?.trim()
   if (!key) return new Response('Preview unavailable', { status: 503, headers })
   const now = Math.floor(Date.now() / 1000)
+  const url = new URL(request.url)
   if (request.method === 'POST') {
     if (!request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')
         || Number(request.headers.get('content-length')) > 1024) return login(true)
@@ -72,15 +97,18 @@ export default async function middleware(request) {
 
     const expires = now + lifetime
     const token = expires + '.' + sign(key, 'session:' + expires)
-    const path = new URL(request.url).pathname
-    return new Response(null, {
-      status: 303,
-      headers: {
-        ...headers,
-        'Location': ['/skip', '/skip.html'].includes(path) ? '/skip' : '/',
-        'Set-Cookie': cookie + '=' + token + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + lifetime
-      }
-    })
+    return enter(url.pathname, token, lifetime)
   }
-  return validSession(request, key, now) ? next() : login()
+
+  const share = activeShare(key, now)
+  const signedIn = validSession(request, key, now, share)
+  if (request.method === 'GET' && ['/', '/skip', '/skip.html'].includes(url.pathname) && url.searchParams.has('share')) {
+    if (signedIn) return enter(url.pathname)
+    const links = url.searchParams.getAll('share')
+    if (!share || links.length !== 1 || !/^[A-Za-z0-9_-]{43}$/.test(links[0])) return login()
+    const digest = createHash('sha256').update(links[0]).digest('hex')
+    if (!equal(digest, share.digest)) return login()
+    return enter(url.pathname, share.session, share.maxAge)
+  }
+  return signedIn ? next() : login()
 }

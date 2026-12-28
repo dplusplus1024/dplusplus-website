@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import middleware from '../middleware.js'
 
@@ -35,6 +35,53 @@ test('gate protects all routes, including files, and fails closed', async t => {
   assert.equal((await request('/',{headers:{cookie:cookie+'X'}})).status,401)
   process.env.DPLUS_PREVIEW_PASSWORD = randomBytes(20).toString('hex')
   assert.equal((await request('/',{headers})).status,401)
+})
+
+test('a share link opens a clean URL and grants access only while that link is valid', async t => {
+  const key = randomBytes(32).toString('base64url')
+  const link = randomBytes(32).toString('base64url')
+  const digest = createHash('sha256').update(link).digest('hex')
+  const now = Math.floor(Date.now() / 1000)
+  const url = '/?share=' + link
+  for (const name of ['DPLUS_PREVIEW_PASSWORD', 'DPLUS_PREVIEW_SHARE']) {
+    const original = process.env[name]
+    t.after(() => {
+      if (original === undefined) delete process.env[name]
+      else process.env[name] = original
+    })
+  }
+  process.env.DPLUS_PREVIEW_PASSWORD = key
+  delete process.env.DPLUS_PREVIEW_SHARE
+  assert.equal((await request(url)).status, 401)
+  process.env.DPLUS_PREVIEW_SHARE = (now + 600) + '.' + digest
+  for (const path of ['/', '/?password=' + key, '/?share=' + key, '/?share=', url + '&share=other', '/images/computer.webp?share=' + link]) {
+    assert.equal((await request(path)).status, 401)
+  }
+  const shared = await request(url + '#whois')
+  assert.equal(shared.status, 303)
+  assert.equal(shared.headers.get('location'), '/')
+  assert.equal(shared.headers.get('referrer-policy'), 'no-referrer')
+  assert.match(shared.headers.get('cache-control'), /no-store/)
+  const signed = shared.headers.get('set-cookie')
+  assert.match(signed, /HttpOnly; Secure; SameSite=Lax/)
+  assert.ok(Number(signed.match(/Max-Age=(\d+)/)[1]) <= 600)
+  assert.ok(!signed.includes(link) && !signed.includes(key))
+  const headers = {cookie: signed.split(';')[0]}
+  const asset = '/projects/alias.txt'
+  assert.equal((await request(asset, {headers})).headers.get('x-middleware-next'), '1')
+  assert.equal((await request('/skip' + url.slice(1))).headers.get('location'), '/skip')
+  const owner = {cookie: (await login(key)).headers.get('set-cookie').split(';')[0]}
+  const revisit = await request(url, {headers:owner})
+  assert.equal(revisit.status, 303)
+  assert.ok(!revisit.headers.has('set-cookie'))
+  for (const setting of ['invalid', (now - 1) + '.' + digest, (now + 600) + '.' + randomBytes(32).toString('hex')]) {
+    process.env.DPLUS_PREVIEW_SHARE = setting
+    assert.equal((await request(url)).status, 401)
+    assert.equal((await request(asset, {headers})).status, 401)
+    assert.equal((await request(asset, {headers:owner})).headers.get('x-middleware-next'), '1')
+  }
+  delete process.env.DPLUS_PREVIEW_PASSWORD
+  assert.equal((await request(url)).status, 503)
 })
 
 test('the homepage loads projects and the non-WebGL recording separately', () => {
