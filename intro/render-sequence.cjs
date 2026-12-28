@@ -8,7 +8,8 @@ const fps=60
 const size={width:1344,height:1344,stage:448,ox:448,oy:448,overscan:true}
 ;(async()=>{
  // --range 240:360 replaces frames 240 through 359 (4s up to 6s).
- // Add --check to test just the two untouched neighbors, without writing.
+ // Add --check to test the untouched neighbors without writing. The
+ // last range may end at count, with only the preceding frame to check.
  const args=process.argv.slice(2)
  const range=args[0]==='--range'
  const check=args[2]==='--check'
@@ -18,14 +19,14 @@ const size={width:1344,height:1344,stage:448,ox:448,oy:448,overscan:true}
  const {beats}=await import('./score.js')
  const count=Math.ceil(beats.landed*fps)
  const [start,end]=range?args[1].split(':').map(Number):[args[0]==='--landing'?Math.floor(beats.docked*fps):0,count]
- if(range && !(0<start && start<end && end<count))throw Error('Choose an interior range with a frame on either side, or run a full render')
+ if(range && !(0<start && start<end && end<=count))throw Error('Choose a range with a preceding frame, or run a full render')
  const source=start?fs.readFileSync('frames.json','utf8'):null
  const previous=source && JSON.parse(source)
  const reusable=list=>Array.isArray(list) && (range?list.length===count:list.length>=start)
  if(start && (previous.fps!==fps || JSON.stringify(previous.size)!==JSON.stringify(size) ||
      !reusable(previous.frames) || !reusable(previous.offsets)))throw Error('Run a full render first')
  const texture='data:image/webp;base64,'+fs.readFileSync('../site/images/computer.webp').toString('base64')
- const bundle=await build({entryPoints:['motion.js'],bundle:true,write:false,format:'iife',globalName:'Render'})
+ const bundle=await build({absWorkingDir:__dirname,entryPoints:['motion.js'],bundle:true,write:false,format:'iife',globalName:'Render'})
  const browser=await chromium.launch({headless:true,channel:'chrome',args:['--disable-extensions','--disable-background-networking']})
  try{
   const page=await browser.newPage()
@@ -100,6 +101,7 @@ const size={width:1344,height:1344,stage:448,ox:448,oy:448,overscan:true}
   const capture=i=>page.evaluate(t=>window.capture(t),i/fps)
   if(range){
     for(const i of [start-1,end]){
+      if(i===count)continue
       const [x,y,bytes]=await capture(i)
       if(x!==offsets[i][0] || y!==offsets[i][1])
         throw Error('Untouched frame '+i+' moved from '+offsets[i]+' to '+[x,y]+'. Widen the range or run a full render.')

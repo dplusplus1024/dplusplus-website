@@ -9,14 +9,14 @@ const login = password => request('/skip', {method:'POST', body:new URLSearchPar
 
 test('gate protects all routes, including files, and fails closed', async t => {
   const key = randomBytes(20).toString('hex')
-  const original = process.env.DPLUS_PREVIEW_PASSWORD
+  const original = process.env.DPLUSPLUS_PREVIEW_PASSWORD
   t.after(() => {
-    if (original === undefined) delete process.env.DPLUS_PREVIEW_PASSWORD
-    else process.env.DPLUS_PREVIEW_PASSWORD = original
+    if (original === undefined) delete process.env.DPLUSPLUS_PREVIEW_PASSWORD
+    else process.env.DPLUSPLUS_PREVIEW_PASSWORD = original
   })
-  delete process.env.DPLUS_PREVIEW_PASSWORD
+  delete process.env.DPLUSPLUS_PREVIEW_PASSWORD
   assert.equal((await request('/')).status, 503)
-  process.env.DPLUS_PREVIEW_PASSWORD = key
+  process.env.DPLUSPLUS_PREVIEW_PASSWORD = key
   for (const url of ['/','/skip','/index.html','/dplus-frames.html','/images/computer.webp','/projects/alias.txt']) {
     const result = await request(url)
     assert.equal(result.status,401)
@@ -33,7 +33,7 @@ test('gate protects all routes, including files, and fails closed', async t => {
   const headers = {cookie}
   assert.equal((await request('/images/computer.webp',{headers})).headers.get('x-middleware-next'),'1')
   assert.equal((await request('/',{headers:{cookie:cookie+'X'}})).status,401)
-  process.env.DPLUS_PREVIEW_PASSWORD = randomBytes(20).toString('hex')
+  process.env.DPLUSPLUS_PREVIEW_PASSWORD = randomBytes(20).toString('hex')
   assert.equal((await request('/',{headers})).status,401)
 })
 
@@ -43,17 +43,17 @@ test('a share link opens a clean URL and grants access only while that link is v
   const digest = createHash('sha256').update(link).digest('hex')
   const now = Math.floor(Date.now() / 1000)
   const url = '/?share=' + link
-  for (const name of ['DPLUS_PREVIEW_PASSWORD', 'DPLUS_PREVIEW_SHARE']) {
+  for (const name of ['DPLUSPLUS_PREVIEW_PASSWORD', 'DPLUSPLUS_PREVIEW_SHARE']) {
     const original = process.env[name]
     t.after(() => {
       if (original === undefined) delete process.env[name]
       else process.env[name] = original
     })
   }
-  process.env.DPLUS_PREVIEW_PASSWORD = key
-  delete process.env.DPLUS_PREVIEW_SHARE
+  process.env.DPLUSPLUS_PREVIEW_PASSWORD = key
+  delete process.env.DPLUSPLUS_PREVIEW_SHARE
   assert.equal((await request(url)).status, 401)
-  process.env.DPLUS_PREVIEW_SHARE = (now + 600) + '.' + digest
+  process.env.DPLUSPLUS_PREVIEW_SHARE = (now + 600) + '.' + digest
   for (const path of ['/', '/?password=' + key, '/?share=' + key, '/?share=', url + '&share=other', '/images/computer.webp?share=' + link]) {
     assert.equal((await request(path)).status, 401)
   }
@@ -75,12 +75,12 @@ test('a share link opens a clean URL and grants access only while that link is v
   assert.equal(revisit.status, 303)
   assert.ok(!revisit.headers.has('set-cookie'))
   for (const setting of ['invalid', (now - 1) + '.' + digest, (now + 600) + '.' + randomBytes(32).toString('hex')]) {
-    process.env.DPLUS_PREVIEW_SHARE = setting
+    process.env.DPLUSPLUS_PREVIEW_SHARE = setting
     assert.equal((await request(url)).status, 401)
     assert.equal((await request(asset, {headers})).status, 401)
     assert.equal((await request(asset, {headers:owner})).headers.get('x-middleware-next'), '1')
   }
-  delete process.env.DPLUS_PREVIEW_PASSWORD
+  delete process.env.DPLUSPLUS_PREVIEW_PASSWORD
   assert.equal((await request(url)).status, 503)
 })
 

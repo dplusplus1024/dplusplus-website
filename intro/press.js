@@ -1,3 +1,4 @@
+import {letters,keyLegends,inkTop,inkHeight} from './legends.js'
 import {rows,profile,greenReturn} from './keycaps.js'
 import {switchContour,mouseOutline} from './crystal.js'
 
@@ -7,13 +8,6 @@ const unit=1254, top=790, height=430
 // Each paddle has its own curved face and a hinge at the palm-rest seam.
 const leftFace='M 1024 1016 Q 1043 969 1080 964 Q 1106 958 1130 963 L 1103 1003 Q 1049 999 1024 1016 Z'
 const rightFace='M 1136 964 Q 1184 966 1200 989 Q 1212 1007 1194 1043 Q 1181 1016 1111 1005 Z'
-// Top to bottom, in the same order as the keycap molds.
-const letters=[
-  [...'qwertyuiop+','Backspace'],
-  [..."asdfghjkl;'"],
-  [...'zxcvbnm,./'],
-  ['Escape','₿','♥',' ','!','?','-']
-]
 function moldControls(){
   const profiles=rows.map((row,r)=>row.map((corners,c)=>({
     name:corners[2]-corners[0]>200?'space':'key-'+(r+1)+'-'+(c+1),
@@ -40,7 +34,8 @@ export function pressControls(shell,reduced){
   layer.className='press-surface'
   layer.setAttribute('aria-hidden','true')
   layer.width=unit;layer.height=height
-  computer.append(layer)
+  const legends=keyLegends()
+  computer.append(legends,layer)
   const ctx=layer.getContext('2d')
   if(!ctx)return {}
   const held=new Map(),travel=new Map()
@@ -167,6 +162,8 @@ export function pressControls(shell,reduced){
     ctx.fill(shape)
     ctx.restore()
     surface(shape,ramp(key.y,60,['rgba(97,85,133,0)','#87618c','#493453']),p*.14)
+    ctx.globalAlpha=1
+    ctx.drawImage(legends,0,inkTop,unit,inkHeight)
     ctx.restore()
   }
   function hinge(part,p){

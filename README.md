@@ -32,17 +32,33 @@ locally. On Vercel, `/skip` opens the same page with autoplay off.
   the 3D scene, install Chrome and Playwright locally, run
   `node intro/render-sequence.cjs` and rebuild.
 
+## The little computer
+
+Type `DIR` on the homepage. `ELIZA` runs a conversation inside the CRT.
+`CLASSIC` at its prompt selects the local 1977 BASIC port before any
+message is sent. `BYE` returns to DOS. The screen also works offline once
+loaded. A static server or an unavailable API selects classic mode on
+the first reply.
+
+The authenticated, same-origin `POST /api/eliza` handler runs in Node
+middleware. Set `OPENAI_KEY` as a sensitive Vercel variable only where you
+want online replies. Each turn sends the latest message and up to three
+previous exchanges to the OpenAI Responses API with `store: false`.
+Sessions live in browser memory. Leaving the program discards them.
+The response limit and per-instance throttles reduce usage. They do
+not enforce a global spending cap.
+
 ## Preview deployment
 
 The Vercel project runs `npm run build` and serves only `dist`. Keep
-`DPLUS_PREVIEW_PASSWORD` set as a sensitive server-side variable on both
+`DPLUSPLUS_PREVIEW_PASSWORD` set as a sensitive server-side variable on both
 Production and Preview. A missing value blocks access. To rotate the
 password, change the variable and redeploy. Sessions last seven days and
 are scoped to one host. Older deployments retain the values used when
 they were built.
 
 For a temporary share link, generate 32 random bytes encoded as base64url.
-Set the sensitive Vercel variable `DPLUS_PREVIEW_SHARE` to the expiration time
+Set the sensitive Vercel variable `DPLUSPLUS_PREVIEW_SHARE` to the expiration time
 in Unix seconds, a dot and the lowercase SHA-256 hex digest of that encoded
 string. Redeploy and share `/?share=<encoded-string>#whois` privately. Anyone
 with the link can view the entire preview until expiry. The redirect removes

@@ -128,7 +128,7 @@ export function crystal(model,k,m,base){
   // Smooth, sealed acrylic plate. The beveled front and side lips are
   // separate to preserve the low viewing angle as the board slides in.
   const caps=keycaps(deck,m)
-  const deckShape='M 22 1106 L 199 917 L 969 975 L 803 1173 Z'
+  const deckShape='M 24 1106 Q 24 1100 29 1095 L 173 928 L 173 916 L 969 975 L 803 1173 Z'
   panel(deck,deckShape,{at:265,depth:13,finish:'glass',zone:5,slope:.86,slopeX:-.069,originY:1040,order:4})
   panel(deck,'M 24 1107 L 62 1095 L 799 1153 L 819 1167 L 815 1206 Q 813 1221 795 1220 L 44 1170 Q 20 1169 20 1148 Z',
     {at:344,depth:10,order:6,zone:4})

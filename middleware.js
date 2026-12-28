@@ -1,4 +1,5 @@
 import { next } from '@vercel/functions'
+import { eliza } from './server/eliza.js'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 
 export const config = { runtime: 'nodejs' }
@@ -24,7 +25,7 @@ function equal(left, right) {
 // Only the expiry and SHA-256 digest of the random link are stored on Vercel.
 // Bind its cookie to both so rotating the link also invalidates shared sessions.
 function activeShare(key, now) {
-  const match = process.env.DPLUS_PREVIEW_SHARE?.trim().match(/^(\d{10})\.([a-f0-9]{64})$/)
+  const match = process.env.DPLUSPLUS_PREVIEW_SHARE?.trim().match(/^(\d{10})\.([a-f0-9]{64})$/)
   if (!match || Number(match[1]) <= now) return null
   const [, expires, digest] = match
   return {
@@ -85,10 +86,13 @@ ${failed ? '<p role="alert">Incorrect password. Try again.</p>' : ''}
 
 // Protect every path, including static images and the fallback recording.
 export default async function middleware(request) {
-  const key = process.env.DPLUS_PREVIEW_PASSWORD?.trim()
+  const key = process.env.DPLUSPLUS_PREVIEW_PASSWORD?.trim()
   if (!key) return new Response('Preview unavailable', { status: 503, headers })
   const now = Math.floor(Date.now() / 1000)
   const url = new URL(request.url)
+  const share = activeShare(key, now)
+  const signedIn = validSession(request, key, now, share)
+  if (url.pathname === '/api/eliza') return signedIn ? eliza(request) : login()
   if (request.method === 'POST') {
     if (!request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')
         || Number(request.headers.get('content-length')) > 1024) return login(true)
@@ -100,8 +104,6 @@ export default async function middleware(request) {
     return enter(url.pathname, token, lifetime)
   }
 
-  const share = activeShare(key, now)
-  const signedIn = validSession(request, key, now, share)
   if (request.method === 'GET' && ['/', '/skip', '/skip.html'].includes(url.pathname) && url.searchParams.has('share')) {
     if (signedIn) return enter(url.pathname)
     const links = url.searchParams.getAll('share')

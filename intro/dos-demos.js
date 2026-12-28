@@ -7,20 +7,20 @@ function part(parent,tag,attributes={}){
   return child
 }
 
-function starfield(screen,warp){
+function starfield(screen){
   const layers=['#8184cc','#acccff','#fff5ff'].map(stroke=>
     part(screen,'path',{stroke,'stroke-linecap':'square','stroke-width':1.8}))
-  const stars=Array.from({length:warp?148:78},(_,i)=>{
+  const stars=Array.from({length:78},(_,i)=>{
     const angle=i*2.4,r=15+Math.random()*60
     return {x:r*Math.cos(angle),y:r*Math.sin(angle),phase:Math.random()}
   })
   return t=>{
     const paths=['','','']
     for(const {x,y,phase} of stars){
-      const z=1.4-(phase+t*(warp ? .29 : .09))%1*1.4
+      const z=1.4-(phase+t*.09)%1*1.4
       const u=x/z,v=y/z
       if(Math.abs(u)>160||Math.abs(v)>120)continue
-      const tail=warp ? .034/(z+.034) : .007
+      const tail=.007
       paths[z>.96?0:z>.64?1:2]+='M'+(160+u).toFixed(1)+' '+(120+v).toFixed(1)+
         'l'+(-u*tail).toFixed(1)+' '+(-v*tail).toFixed(1)
     }
@@ -113,15 +113,15 @@ function spin(screen,bitcoin){
 export function runDemo(display,name){
   display.replaceChildren()
   display.dataset.demo=name
-  const stars=starfield(display,name==='stars')
-  const object=name==='stars'?null:name==='dplus'?bounce(display):spin(display,name==='btc')
+  const stars=starfield(display)
+  const object=name==='dplusplus'?bounce(display):spin(display,name==='btc')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   const start=performance.now()
   let frame
   function render(now){
     const t=(now-start)/1000
     stars(t)
-    object?.(t)
+    object(t)
     if(!reduced)frame=requestAnimationFrame(render)
   }
   render(start)

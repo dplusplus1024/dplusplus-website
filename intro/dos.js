@@ -1,8 +1,9 @@
 import {drawType} from './pixel-type.js'
 import {runDemo} from './dos-demos.js'
+import {elizaSession} from './eliza.js'
 
-const demos=['dplus','heart','btc','stars']
-const help=['DIR   list demos','Type name + Enter','CLS   clear','EXIT  leave']
+const programs=['dplusplus','heart','btc','eliza']
+const help=['DIR   list apps','CLS   clear','EXIT  leave']
 const prompt='C:\\>'
 const columns=17,height=6
 
@@ -23,19 +24,33 @@ export function typeCell(rows,key){
     const last=rows.at(-1)
     if(last.cells.length>last.start)last.cells.pop()
   }else if(key==='Enter'){
-    const command=row.start?row.cells.slice(row.start).join('').trim().toLowerCase():''
+    // DPLUSPLUS.EXE fills the first row exactly, leaving the cursor on
+    // an empty continuation. Read back to the prompt before dispatch.
+    let first=rows.length-1
+    while(first>0&&!rows[first].start)first--
+    const input=rows.slice(first).map(r=>r.cells.slice(r.start).join('')).join('')
+    // If the prompt has scrolled away, never run a command from a suffix.
+    const command=rows[first].start?input.trim().toLowerCase():null
     // Enter just after an automatic line wrap starts on that empty line.
     if(!row.cells.length)rows.pop()
-    if(command==='cls'||command==='exit')rows.length=0
-    if(command==='exit')return
-    const program=command.replace(/\.exe$/,'')
-    const name=program==='d++'?'dplus':program==='bitcoin'?'btc':program
-    if(command==='dir')demos.forEach(id=>append(id.toUpperCase()+'.EXE'))
-    if(command==='help')help.forEach(append)
-    if(command==='hello')append('Hello world! ♥')
-    if(command==='whois')append("Hi! I'm D++.")
+    if(command==='exit'){
+      rows.length=0
+      return
+    }
+    const program=command?.replace(/\.exe$/,'')
+    const name=program==='d++'?'dplusplus':program==='bitcoin'?'btc':program
+    const recognized=programs.includes(name)
+    if(command==='cls')rows.length=0
+    else if(command==='dir')programs.forEach(id=>append(id.toUpperCase()+'.EXE'))
+    else if(command==='help')help.forEach(append)
+    else if(command==='hello')append('Hello world! ♥')
+    else if(command==='whois')append("Hi! I'm D++.")
+    else if(command!==''&&!recognized){
+      append('Bad command or')
+      append('file name')
+    }
     append(prompt)
-    if(demos.includes(name))return name
+    if(recognized)return name
   }else{
     row.cells.push(key)
     if(row.cells.length===columns)append('')
@@ -47,10 +62,13 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
   const display=document.createElementNS(picture.namespaceURI,'g')
   display.classList.add('dos')
   const rows=[]
-  let timer,stopDemo,pad
+  let timer,stopDemo,pad,chat
   function stop(){
     stopDemo?.()
     stopDemo=null
+    chat?.stop()
+    chat=null
+    delete display.dataset.demo
   }
   function close(){
     stop()
@@ -68,7 +86,27 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       !document.documentElement.matches('[data-boot]:not([data-boot=lit])') && !document.hidden &&
       !document.querySelector('dialog[open]')
   }
+  function print(lines,key){
+    drawType(display,lines,key)
+    machine.setAttribute('aria-description',lines.map(r=>r.cells.join('')).join('\n'))
+  }
+  function leaveChat(message){
+    stop()
+    rows.length=0
+    if(message)rows.push({cells:[...message],start:message.length})
+    rows.push({cells:[...prompt],start:prompt.length})
+    print(rows)
+  }
+  function idle(){
+    clearTimeout(timer)
+    timer=setTimeout(close,chat?300000:30000)
+  }
   function type(key){
+    if(chat){
+      chat.type(key)
+      idle()
+      return
+    }
     if(key==='Escape')return close()
     const resume=stopDemo&&key==='Enter'
     stop()
@@ -78,15 +116,14 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       picture.append(display)
       machine.setAttribute('data-typing','')
     }
-    if(demo){
+    if(demo==='eliza'){
+      display.dataset.demo=demo
+      chat=elizaSession(print,leaveChat)
+    }else if(demo){
       stopDemo=runDemo(display,demo)
       machine.setAttribute('aria-description',demo+'.exe')
-    }else{
-      drawType(display,rows,key)
-      machine.setAttribute('aria-description',rows.map(r=>r.cells.join('')).join('\n'))
-    }
-    clearTimeout(timer)
-    timer=setTimeout(close,30000)
+    }else print(rows,key)
+    idle()
   }
 
   // Only a deliberate tap on Return brings up the phone keyboard. Keep
@@ -128,7 +165,8 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     const {key,target}=event
     if(event.defaultPrevented||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return
     if(!key||!ready())return
-    if(key==='Tab'||(target===pad&&key==='Escape'))return close()
+    if(key==='Tab')return close()
+    if(target===pad&&key==='Escape')return type(key)
     if(target.isContentEditable||target.closest?.('input,textarea,select,[role=textbox]'))return
     if(!rows.length&&['/',' ','Escape','Backspace'].includes(key))return
     if(!['Enter','Backspace','Escape'].includes(key)&&[...key].length!==1)return
@@ -159,7 +197,10 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
   power.addEventListener('click',()=>{
     if(!rows.length)return
     clearTimeout(timer)
-    if(machine.dataset.power==='off')timer=setTimeout(close,330)
+    if(machine.dataset.power==='off'){
+      chat?.stop()
+      timer=setTimeout(close,330)
+    }
     else close()
   })
   window.addEventListener('hashchange',close)

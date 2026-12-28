@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {keyLegends,inkTop,inkHeight} from './legends.js'
 
 // The homepage artwork is a material atlas, in the same coordinates as the
 // live SVG face. Invert the camera on each physical plane to set the sizes.
@@ -37,6 +38,8 @@ function outline(points,shape=new T.Shape()){
   return shape
 }
 export function moldKit(k,image){
+  const lettering=new T.CanvasTexture(keyLegends())
+  lettering.anisotropy=4
   const plate=new T.Texture(image)
   plate.colorSpace=T.SRGBColorSpace
   plate.anisotropy=4
@@ -56,7 +59,8 @@ export function moldKit(k,image){
     const key=parent.id+'-'+[finish,plain,order,zone]
     if(programs.has(key))return programs.get(key)
     const p=new T.ShaderMaterial({
-      uniforms:{surface:{value:plate},enamel:{value:new T.Color(inks[finish])},
+      defines:finish==='cream'||finish==='lime'?{KEYCAP:1}:{},
+      uniforms:{surface:{value:plate},lettering:{value:lettering},enamel:{value:new T.Color(inks[finish])},
         acrylic:{value:finish==='glass'?1:0},coated:{value:plain?0:1},zone:{value:zone},
         travel:parent.userData.flight||{value:0},sweep,keyTravel,
         lensGlass:{value:finish==='screen'?1:0},keyTop:{value:finish==='cream'?1:0}},
@@ -73,7 +77,7 @@ export function moldKit(k,image){
       }`,
       fragmentShader:`
       varying float faceMix; varying vec2 xy; varying vec3 N;
-      uniform sampler2D surface; uniform vec3 enamel;
+      uniform sampler2D surface,lettering; uniform vec3 enamel;
       uniform float travel,acrylic,coated,sweep,zone,keyTravel,lensGlass,keyTop;
       void main(){
         vec3 n=normalize(N);
@@ -113,6 +117,9 @@ export function moldKit(k,image){
             edge+=(1.-seated)*(.18*gloss*vec3(.82,.94,1.)+.085*rainbow);
           }
           else if(keyTravel>=arrive)painted=coated;
+          // The clear left rail belongs to the tray even before the
+          // first key arrives. Follow the diagonal just outside Q/A/Z.
+          if(zone==5. && xy.x < 39.+.865*(1100.-xy.y))painted=coated;
         }
         vec4 ink=texture2D(surface,vec2(xy.x,1254.-xy.y)/1254.);
         // The L return overlaps a few skirts. Reserve its lime finish for
@@ -156,6 +163,10 @@ export function moldKit(k,image){
         if(painted>.98 && ink.a<.28)discard;
         gl_FragColor=vec4(color,a);
         #include <colorspace_fragment>
+        #ifdef KEYCAP
+          vec4 label=texture2D(lettering,vec2(xy.x/1254.,1.-(xy.y-${inkTop}.)/${inkHeight}.));
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,label.rgb,label.a);
+        #endif
       }`
     })
     programs.set(key,p)
@@ -185,5 +196,5 @@ export function moldKit(k,image){
     obj.renderOrder=order
     return obj
   }
-  return {panel,part,locate,sweep,keyTravel,dispose:()=>plate.dispose()}
+  return {panel,part,locate,sweep,keyTravel,dispose(){plate.dispose();lettering.dispose()}}
 }
