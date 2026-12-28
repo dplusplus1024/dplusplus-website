@@ -18,6 +18,8 @@ locally. On Vercel, `/skip` opens the same page with autoplay off.
   `/skip?highlight=1` to preview the green frame on desktop. The choice
   applies only to that URL. The frame styles live in `intro/intro.css`.
 - `site/footer.css` is included in the homepage and each project document.
+- Replay sits above the footer credit on the left. Compare `/skip` and
+  `/skip?replay=right` to try both corners without waiting for the intro.
 - `site/router.js`, `site/search.js` and `site/ticker.js` handle navigation,
   search and the network ticker. The ticker can use saved values offline.
 - `site/projects/` holds each project document. The build embeds its

@@ -4,11 +4,16 @@ html[data-boot]::-webkit-scrollbar{display:none;width:0;height:0}
 [data-page=home]{position:relative}
 [data-boot] [data-page=home] {isolation:isolate;overflow:clip}
 #motion-skip{display:none}
-#motion-replay{display:none}
+#motion-replay{
+  display:none;
+  --replay-edge:max(var(--gutter),(100% - var(--measure))/2);
+  left:var(--replay-edge)
+}
+#motion-replay[data-right]{left:auto;right:var(--replay-edge)}
 @media screen{
   html:not([data-boot]) body[data-view=home] #motion-replay{
     display:inline-flex;align-items:center;justify-content:center;gap:.45em;
-    position:absolute;right:max(var(--gutter),(100% - var(--measure))/2);
+    position:absolute;
     bottom:clamp(.12rem,.8svh,.8rem);min-height:44px;min-width:44px;white-space:nowrap;
     font:600 clamp(.8rem,1.04vw,.95rem)/1.25 var(--mono);color:var(--ultra)
   }

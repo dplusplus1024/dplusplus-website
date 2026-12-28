@@ -44,6 +44,7 @@ const onHome=()=>document.body.dataset.view==='home'
 const replay=document.createElement('button')
 replay.id='motion-replay'
 replay.type='button'
+replay.toggleAttribute('data-right',new URLSearchParams(location.search).get('replay')==='right')
 replay.innerHTML='<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v5h5M3.3 8a7 7 0 1 1 .4 5"/></svg><span class="word">Play<span class="suffix"> intro</span></span>'
 replay.setAttribute('aria-label','Play intro')
 if(!deck)home.append(replay)
