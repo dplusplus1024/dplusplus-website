@@ -32,15 +32,7 @@
 .scope-rig{z-index:1}
 .scope-star{width:7.2%;left:19.8%;top:7%;z-index:4;rotate:29deg}
 .scope-star.second{width:4.8%;left:72%;top:31.5%}
-.scope-star.glint{transition:scale .2s ease}
+.scope-star.glint{--glint-rest:.88;transition:scale .2s ease}
 @media(prefers-reduced-motion:no-preference){
- .loupe-button:not([data-playing]) .scope-star{animation:scope-twinkle 5.7s ease-in-out infinite}
- .loupe-button:not([data-playing]) .scope-star.second{animation-delay:-2.75s}
  .loupe-button[data-playing] .scope-rig,.loupe-button[data-playing] .scope-toy{will-change:transform}
-}
-@keyframes scope-twinkle{
- 0%,75%,100%{transform:rotate(0) scale(.88)}
- 83%{transform:rotate(20deg) scale(.46)}
- 90%{transform:rotate(77deg) scale(1.28)}
- 97%{transform:rotate(90deg) scale(.88)}
 }

@@ -131,25 +131,28 @@ function reveal(t){
   const press=ramp(t,...beats.switch)
   switchTravel(press>0&&press<1?Math.sin(Math.PI*press)**2:0)
   if(fit==='parts'){if(!glow.hidden)glow.hidden=true;return}
-  // Once a corner is seated, grow a reflection on the fixed surface.
+  // The CRT lights first. The two case stars settle as the other sparks fly out.
+  const sincePower=t-beats.power
   const glimmer=delay=>{
-    const u=ramp(t,beats.landed+delay,beats.landed+delay+.29)
+    const u=ramp(sincePower,delay,delay+.30)
     return 1-(1-u)**3+.36*Math.sin(Math.PI*u)**2
   }
-  gems[0].style.setProperty('--gleam-a',glimmer(0))
-  gems[1].style.setProperty('--gleam-b',glimmer(.11))
+  gems[0].style.setProperty('--gleam-a',glimmer(.18))
+  gems[1].style.setProperty('--gleam-b',glimmer(.27))
   const laid=ease(t,...beats.cord)
   if(laid!==lastCable){
     cable.style.strokeDashoffset=String(length*(1-laid))
     lastCable=laid
   }
-  if(t<beats.power-.04||t>=beats.power+.66){
+  const burst=sincePower-.12
+  const flight=.46, stagger=.028
+  if(burst<0||burst>=flight+(glints.length-1)*stagger){
     glow.hidden=true
     return
   }
   glow.hidden=false
   for(const [i,[,,dx,dy]] of glints.entries()){
-    const life=ramp(t,beats.power-.04+i*.028,beats.power+.50+i*.028)
+    const life=ramp(burst-i*stagger,0,flight)
     const style=glow.children[i].style
     style.transform='translate('+(dx*life*100/.095-50)+'%,'+(dy*life*100/.095-50)+'%) rotate('+(life-.5)*38+'deg) scale('+Math.sin(Math.PI*life)**1.65+')'
   }

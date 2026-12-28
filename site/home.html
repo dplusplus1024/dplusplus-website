@@ -427,6 +427,24 @@ main:not([data-page="index"]) .intro, .bio p { max-width:34ch; line-height:1.42;
 .telephone .g2 { left:75%; top:78%; width:6.4%; }
 button:is(:hover,:focus-visible) .glint { scale:1.25; }
 button:active .glint { scale:.65; }
+.computer[data-power=off] .glint { scale:0; transition-duration:.15s; }
+@media (prefers-reduced-motion:no-preference) {
+  /* The intro controls the pop until it hands off to these idle twirls. */
+  html:not([data-boot]) .computer[data-power=on] .glint,
+  .loupe-button:not([data-playing]) .scope-star {
+    animation:glint-twinkle 5.7s ease-in-out infinite;
+  }
+  html:not([data-boot]) .computer[data-power=on] .g2,
+  .loupe-button:not([data-playing]) .scope-star.second { animation-delay:-2.75s; }
+  .computer[data-power=on] .glint { transition:scale .28s cubic-bezier(.2,1.6,.45,1) .16s; }
+  .computer[data-power=on]:is(:hover,:focus-visible,:active) .glint { transition:scale .22s ease-out; }
+}
+@keyframes glint-twinkle {
+  0%,75%,100% { transform:rotate(0) scale(var(--glint-rest,1)); }
+  83% { transform:rotate(20deg) scale(.46); }
+  90% { transform:rotate(77deg) scale(1.28); }
+  97% { transform:rotate(90deg) scale(var(--glint-rest,1)); }
+}
 /* Balance the monitor and greeting as the outer margins grow on wide screens. */
 @media (min-width:95rem) {
   [data-page=home] .spread {
@@ -804,7 +822,7 @@ html:has(#network-panel[open]) { overflow:hidden; }
     </div>
     <div class="panel bio">
       <h1 tabindex="-1">Whois <em>D++?</em></h1>
-      <p>I’m a developer and Bitcoin educator. At my <a class="inline" href="#bip-39-key-ceremony">first Bitcoin talk</a>, everyone flipped coins to make a seed phrase.</p>
+      <p>Hi! I’m a developer and Bitcoin educator. At my <a class="inline" href="#bip-39-key-ceremony">first Bitcoin talk</a>, everyone flipped coins to make a seed phrase.</p>
       <p>Since then, I’ve turned transaction fees into <a class="inline" href="#bitcoin-ball">a two-player game</a> and a room full of people into <a class="inline" href="#lightning-larp">the Lightning Network</a>.</p>
       <div class="actions social">
         <a class="text-link" href="https://x.com/d_plus__plus" target="_blank" rel="noopener noreferrer">X ↗</a>
