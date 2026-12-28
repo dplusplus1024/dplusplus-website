@@ -1,7 +1,7 @@
 // Tiny 5-column characters for the 320 × 240 tube. Each byte is a row,
 // with the low five bits running left to right. An eighth row allows tails.
 export const columns=18,height=6
-const glyphs={
+export const glyphs={
   A:'0e11111f111111', B:'1e11111e11111e', C:'0f10101010100f', D:'1e11111111111e',
   E:'1f10101e10101f', F:'1f10101e101010', G:'0f10101711110f', H:'1111111f111111',
   I:'0e04040404040e', J:'0702020202120c', K:'11121418141211', L:'1010101010101f',

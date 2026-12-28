@@ -54,8 +54,11 @@ test('the directory lists only the built-in apps and accepts their short names',
   typeCell(rows,'Enter')
   assert.deepEqual(lines(rows),[prompt])
   enter(rows,'DIR')
-  const programs=lines(rows).slice(1,-1)
-  assert.deepEqual(programs,['DPLUSPLUS.EXE','HEART.EXE','BTC.EXE','ELIZA.EXE'])
+  assert.equal(rows.length,6)
+  assert.ok(rows.every(row=>row.cells.length<=18))
+  const programs=lines(rows).slice(0,-1).join(' ').split(/\s+/)
+  assert.deepEqual(programs,['DPLUSPLUS.EXE','HEART.EXE','BTC.EXE','ELIZA.EXE','RALLY.EXE','HOP.EXE'])
+  assert.equal(enter(rows,'pong'),'rally')
   for(const file of programs){
     const name=file.split('.')[0].toLowerCase()
     assert.equal(enter(rows,file),name)
@@ -66,6 +69,16 @@ test('the directory lists only the built-in apps and accepts their short names',
   assert.equal(enter(rows,'dPlUsPlUs.ExE'),'dplusplus')
   assert.equal(enter(rows,' dplusplus.exe'),'dplusplus')
   assert.equal(enter(rows,'  dplusplus.exe'),'dplusplus')
+})
+
+test('ls lists the same apps as DIR regardless of case',()=>{
+  const directory=[]
+  enter(directory,'DIR')
+  for(const command of ['ls','LS','Ls','lS']){
+    const rows=[]
+    enter(rows,command)
+    assert.deepEqual(lines(rows),lines(directory))
+  }
 })
 
 test('unknown commands wrap the DOS error at a word boundary and leave a fresh prompt',()=>{
@@ -83,7 +96,7 @@ test('blank input and built-in commands never report an error',()=>{
     const rows=[]
     enter(rows,command)
     assert.ok(!lines(rows).includes('Bad command or'))
-    if(command==='help')assert.deepEqual(lines(rows).slice(1,-1),['DIR   list apps','CLS   clear','EXIT  leave'])
+    if(command==='help')assert.deepEqual(lines(rows).slice(1,-1),['DIR/LS  list apps','CTRL+C  quit app','CLS     clear','EXIT    leave'])
     assert.equal(lines(rows).at(-1),prompt)
   }
 })

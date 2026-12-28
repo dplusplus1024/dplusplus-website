@@ -102,7 +102,8 @@ export function moldKit(k,image){
           float shine=exp(-.019*lip*lip)+.55*exp(-.023*pow(abs(lip-8.),2.));
           edge*=.79-.022*cos(.09*x)+.04*sin(.049*z);
           edge+=.22*rainbow*beam+.26*shine+.005*cos(.41*x+.7*z);
-          if(xy.x<940. || xy.y + xy.x < (xy.x<1044.?1745.:1636.))painted=0.;
+          // The narrow left return stays visible beside the monitor.
+          if(xy.x>190. && (xy.x<940. || xy.y + xy.x < (xy.x<1044.?1745.:1636.)))painted=0.;
         }
         if(zone==2. && xy.y>900.+.081*xy.x)painted=0.;
         if(zone==3. && xy.x<1021.)painted=0.;

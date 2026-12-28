@@ -76,6 +76,7 @@ body[data-view=home] #outer>footer .footer-social{display:none}
 .computer[data-typing] .signal{visibility:hidden}
 .computer[data-typing] #phosphor stop{stop-color:var(--beam)}
 .monitor .dos{fill:var(--beam)}
+.monitor .arcade{display:block;pointer-events:auto;touch-action:none;image-rendering:pixelated}
 .dos-input{position:absolute;left:46%;top:36%;width:1px;height:1px;border:0;padding:0;resize:none;font-size:16px;opacity:0;pointer-events:none}
 .dos-halo{filter:blur(2px);opacity:.6}
 .dos-fresh{opacity:0;fill:#edffda}

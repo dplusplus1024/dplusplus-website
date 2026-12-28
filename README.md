@@ -34,7 +34,19 @@ locally. On Vercel, `/skip` opens the same page with autoplay off.
 
 ## The little computer
 
-Type `DIR` on the homepage. `ELIZA` runs a conversation inside the CRT.
+Type `DIR` or `ls` on the homepage to list the apps. Press Ctrl+C to quit any
+running app and return to DOS.
+
+- `RALLY` starts a paddle duel. Move with W and S, the arrow keys, or a
+  drag on the CRT. Space, Enter or a tap serves.
+- `HOP` starts a side-scroller. Tap the glass or press Space to jump.
+  Jump again in the air to reach the high coins. Pink hearts shield a
+  crash. Every ten coins give you four seconds of magnetic boots.
+
+Both games pause with P or when you switch tabs. Tap or press P to resume.
+Escape also returns to DOS from either game.
+
+`ELIZA` runs a conversation inside the CRT.
 `CLASSIC` at its prompt selects the local 1977 BASIC port before any
 message is sent. When a reply ends in ↓, press Enter or Down Arrow, or
 tap the glass to continue. Switching tabs or views keeps the program on

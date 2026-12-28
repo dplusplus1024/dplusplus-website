@@ -1,9 +1,12 @@
 import {columns,height,drawType} from './pixel-type.js'
 import {runDemo} from './dos-demos.js'
 import {elizaSession} from './eliza.js'
+import {games,playGame} from './arcade.js'
 
-const programs=['dplusplus','heart','btc','eliza']
-const help=['DIR   list apps','CLS   clear','EXIT  leave']
+// The two short filenames share one line, leaving room for both games.
+const directory=[['dplusplus'],['heart','btc'],['eliza'],...Object.keys(games).map(id=>[id])]
+const programs=directory.flat()
+const help=['DIR/LS  list apps','CTRL+C  quit app','CLS     clear','EXIT    leave']
 const prompt='C:\\>'
 
 // Only the visible cells are kept. A continuation row can backspace into
@@ -37,10 +40,12 @@ export function typeCell(rows,key){
       return
     }
     const program=command?.replace(/\.exe$/,'')
-    const name=program==='d++'?'dplusplus':program==='bitcoin'?'btc':program
+    const name=program==='d++'?'dplusplus':program==='bitcoin'?'btc':program==='pong'?'rally':program
     const recognized=programs.includes(name)
     if(command==='cls')rows.length=0
-    else if(command==='dir')programs.forEach(id=>append(id.toUpperCase()+'.EXE'))
+    else if(command==='dir'||command==='ls'){
+      for(const line of directory)append(line.map(id=>id.toUpperCase()+'.EXE').join('  '))
+    }
     else if(command==='help')help.forEach(append)
     else if(command==='hello')append('Hello world! ♥')
     else if(command==='whois')append("Hi! I'm D++.")
@@ -61,8 +66,10 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
   const display=document.createElementNS(picture.namespaceURI,'g')
   display.classList.add('dos')
   const rows=[]
-  let powerTimer,stopDemo,pad,chat
+  let powerTimer,stopDemo,pad,chat,game
   function stop(){
+    game?.stop()
+    game=null
     stopDemo?.()
     stopDemo=null
     chat?.stop()
@@ -89,7 +96,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     drawType(display,lines,key,paging)
     machine.setAttribute('aria-description',lines.map(r=>r.cells.join('')).join('\n'))
   }
-  function leaveChat(message){
+  function returnToPrompt(message){
     stop()
     rows.length=0
     if(message)rows.push({cells:[...message],start:message.length})
@@ -97,6 +104,12 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     print(rows)
   }
   function type(key){
+    if(game){
+      if(key==='Escape')return returnToPrompt()
+      game.key(key,true)
+      game.key(key,false)
+      return
+    }
     if(chat)return chat.type(key)
     if(key==='Escape')return close()
     const resume=stopDemo&&key==='Enter'
@@ -109,7 +122,13 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     }
     if(demo==='eliza'){
       display.dataset.demo=demo
-      chat=elizaSession(print,leaveChat)
+      chat=elizaSession(print,returnToPrompt)
+    }else if(demo&&Object.hasOwn(games,demo)){
+      pad?.remove()
+      pad=null
+      game=playGame(display,demo,machine,ready,keyAt)
+      const controls=demo==='hop'?'Tap or press Space to jump twice.':'Move with the arrow keys, W and S, or drag on the screen.'
+      machine.setAttribute('aria-description',demo+'.exe. '+controls+' P pauses. Escape quits.')
     }else if(demo){
       stopDemo=runDemo(display,demo)
       machine.setAttribute('aria-description',demo+'.exe')
@@ -153,11 +172,29 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
   // prompt it's an ordinary slash. Ctrl/Cmd+K still opens search.
   document.addEventListener('keydown',event=>{
     const {key,target}=event
-    if(event.defaultPrevented||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return
+    if(event.defaultPrevented||event.isComposing||event.metaKey||event.altKey)return
     if(!key||!ready())return
-    if(key==='Tab')return
-    if(target===pad&&key==='Escape')return type(key)
+    if(key==='Tab')return game?.pause()
     if(target!==pad&&(target.isContentEditable||target.closest?.('input,textarea,select,[role=textbox]')))return
+    if(event.ctrlKey){
+      // Reserve Ctrl+C for a running program. Leave ordinary copy alone.
+      if(event.shiftKey||key.toLowerCase()!=='c'||(!chat&&!stopDemo&&!game))return
+      if(target!==pad&&target.closest?.('form'))return
+      if(document.getSelection()?.isCollapsed===false||(target===pad&&pad.selectionStart!==pad.selectionEnd))return
+      event.preventDefault()
+      return returnToPrompt()
+    }
+    if(game){
+      if(target!==machine&&target.closest?.('button,a,summary,form'))return
+      if(!['Enter','Escape','ArrowUp','ArrowDown',' '].includes(key)&&key.length!==1)return
+      event.preventDefault()
+      if(event.repeat)return
+      if(key==='Escape')return returnToPrompt()
+      game.key(key,true)
+      pressKey?.(event)
+      return
+    }
+    if(target===pad&&key==='Escape')return type(key)
     if(key==='ArrowDown'&&chat?.paging){
       event.preventDefault()
       return type(key)
@@ -186,6 +223,13 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     if(!key&&!rows.length)return
     event.stopImmediatePropagation()
     const touch=event.pointerType==='touch'||matchMedia('(pointer: coarse)').matches
+    if(game){
+      // A drag can end over the case or keyboard. It's still a game input.
+      if(event.detail&&game.fromGlass)return
+      if(key)type(key)
+      else if(!event.detail||!onGlass(event))returnToPrompt()
+      return
+    }
     if(!key&&event.detail&&onGlass(event)){
       if(chat?.paging)return type('ArrowDown')
       if(touch&&!stopDemo)touchKeyboard()
@@ -193,7 +237,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     }
     if(key==='Enter'&&touch){
       type(key)
-      if(rows.length&&!chat?.paging)touchKeyboard()
+      if(rows.length&&!game&&!chat?.paging)touchKeyboard()
     }else if(key)type(key)
     else close()
   },true)

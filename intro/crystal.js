@@ -57,7 +57,8 @@ export function crystal(model,k,m,base){
     box(g,chrome,x,y-7,z,9,3.6,6,1)
   }
   // Lower chassis. Stop each wall independently on the tray.
-  box(left,acrylic,-158,37,0,6,66,299,2)
+  // Tuck the inner wall behind the faceplate's rounded left edge.
+  box(left,acrylic,-155,37,0,6,66,299,2)
   for(const g of [left,right]){
     const sign=g===left?-1:1
     for(const z of [-135,132]){
@@ -68,14 +69,14 @@ export function crystal(model,k,m,base){
   panel(right,'M 972 806 L 1204 562 Q 1221 565 1220 588 L 1221 702 Q 1221 719 1212 731 L 976 985 L 962 977 Z',
     {plane:'right',at:166,depth:6,order:4})
   // The visible right ledge is the exposed end of a thick, clear deck.
-  panel(top,'M 172 744 L 393 508 Q 401 499 420 499 L 1196 553 Q 1215 555 1211 571 L 973 804 Z',
+  panel(top,'M 178 745 Q 184 727 187 711 L 393 508 Q 401 499 420 499 L 1196 553 Q 1215 555 1211 571 L 973 804 Z',
     {plane:'top',at:70,originY:770,slope:-.13,slopeX:.0104,depth:5,zone:1,order:6})
   for(const [u,v] of [[250,709],[441,535],[883,754],[1055,572]]){
     const y=70-.13*(v-770)+.0104*(u-500)
     const pin=locate(u,v,'top',y)
     peg(top,pin.x,pin.y,pin.z,5.1,9)
   }
-  panel(front,'M 169 766 Q 170 736 194 740 L 954 787 Q 981 788 980 818 L 979 965 Q 979 987 956 978 L 199 916 L 181 920 Q 162 921 164 903 Z',
+  panel(front,'M 172.5 770 Q 173 762 180 745 Q 184 739 194 740 L 954 787 Q 981 788 980 818 L 979 965 Q 979 987 956 978 L 199 916 L 178 916 Q 172.5 916 172.5 909 Z',
     {at:159,depth:9,order:9,zone:2,holes:[
       'M 297 810 Q 297 800 310 802 L 618 823 Q 628 824 628 839 L 627 882 Q 626 892 614 891 L 305 870 Q 295 869 295 855 Z',
       switchContour]})
