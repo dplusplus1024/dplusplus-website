@@ -5,20 +5,13 @@ html[data-boot]::-webkit-scrollbar{display:none;width:0;height:0}
 [data-boot] [data-page=home] {isolation:isolate;overflow:clip}
 #motion-skip{display:none}
 #motion-replay{display:none}
+body[data-view=home] #outer>footer a[href="#entropy"]{display:none}
 @media screen{
   html:not([data-boot]) body[data-view=home] #motion-replay{
     display:inline-flex;align-items:center;justify-content:center;gap:.45em;
     min-height:44px;min-width:44px;white-space:nowrap
   }
   #motion-replay svg{height:1.08em;width:1.08em;flex:none}
-  body[data-view=home] footer a[href="#entropy"]{margin-inline-start:auto}
-  footer #motion-replay{margin-inline-start:clamp(.75rem,3.8vw,3.5rem)}
-  @media(max-width:23.25rem){
-    footer #motion-replay .suffix{display:none}
-  }
-  @media(max-width:21rem){
-    body[data-view=home] footer:has(#motion-replay) a[href="#entropy"] span{display:none}
-  }
   /* Preserve the gradient placements for the two corner comparison URLs. */
   main #motion-replay{
     --replay-edge:max(var(--gutter),(100% - var(--measure))/2);
@@ -55,7 +48,6 @@ html[data-boot]::-webkit-scrollbar{display:none;width:0;height:0}
   }
   #motion-skip svg{width:1.05em;height:1.05em}
   #motion-skip:is(:hover,:focus-visible,:active) span{background:var(--ultra);border-color:var(--ultra);color:var(--beam)}
-  [data-boot] #outer>footer a[href="#entropy"]{visibility:hidden}
 }
 [data-build-stage]{display:none;position:absolute;inset:0;pointer-events:none;z-index:1;overflow:clip}
 [data-build-stage] canvas{height:100%;width:100%;display:block}
