@@ -56,7 +56,6 @@ body[data-view=home] #outer>footer a[href="#entropy"]{display:none}
 [data-boot] .computer>.mouse-cord{will-change:transform}
 [data-boot] .computer .monitor{will-change:transform}
 [data-boot] .crt-power svg{will-change:translate}
-[data-boot] .computer .hardware{will-change:transform}
 [data-boot] .computer::after{will-change:opacity}
 [data-boot] .computer .glint{will-change:transform}
 [data-boot] .crt-set .press-surface{will-change:transform}

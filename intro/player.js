@@ -132,7 +132,13 @@ function reveal(t){
     powerButton.style.opacity=fit==='case'?String(ease(handoff,0,.09)):''
     hardware.style.opacity=fit==='case'?String(ease(handoff,.09,.18)):''
   }
-  if(shell.dataset.fit!==fit)shell.dataset.fit=fit
+  if(shell.dataset.fit!==fit){
+    // Let the cord cast its own shadow while it draws behind the 3D mouse.
+    // Seat both in the same shadow layer before the power-on pause.
+    if(fit==='case')machine.insertBefore(cable,hardware)
+    else if(cable.parentElement!==hardware)hardware.prepend(cable)
+    shell.dataset.fit=fit
+  }
   if(stage.hidden!==(fit==='ready'))stage.hidden=fit==='ready'
   shell.toggleAttribute('data-interactive',t>=beats.switch[1])
   // Prepare only the CRT during the hold. Leave the original switch face
@@ -388,9 +394,6 @@ function enter(){
   active=true
   stage.toggleAttribute('data-start',take==='macro'&&!scene)
   doc.dataset.boot='building'
-  // Draw the cord independently so its dash never invalidates the shadow
-  // of the stationary 1254 px cabinet underneath the falling keys.
-  machine.insertBefore(cable,hardware)
   cable.style.strokeDasharray=length+' '+length
   lastCable=-1
   glow.hidden=true
