@@ -372,10 +372,12 @@ function loop(now){
     }catch(e){fallback(e);return}
     if(setup){frame=requestAnimationFrame(loop);return}
   }
-  if(!size?.width||!size.height||!size.stage){
+  // Once the keys land, the live computer takes over and the hidden stage
+  // measures 0 x 0 on resize or tab restore. Power-on needs no more frames.
+  if(time<beats.landed&&(!size?.width||!size.height||!size.stage)){
     last=0;frame=requestAnimationFrame(loop);return
   }
-  if(scene.waiting){
+  if(time<beats.landed&&scene.waiting){
     // Preserve the clock over a missed decode, so the next good frame
     // can use its normal time budget. Initial buffering has no playhead.
     frame=requestAnimationFrame(loop);return

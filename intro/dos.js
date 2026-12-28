@@ -202,6 +202,11 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       return type(key)
     }
     if(target===pad)return
+    // Holding Enter through EXIT or BYE must not reopen DOS or click the CRT.
+    if(!rows.length&&key==='Enter'&&event.repeat){
+      if(target===machine)event.preventDefault()
+      return
+    }
     if(!rows.length&&['/',' ','Escape','Backspace'].includes(key))return
     if(!['Enter','Backspace','Escape'].includes(key)&&[...key].length!==1)return
     if((target!==machine||!rows.length)&&target.closest?.('button,a,summary')){

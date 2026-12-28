@@ -23,9 +23,8 @@ export function wrap(text){
 
 export function elizaSession(print,leave){
   let paper=['ELIZA.EXE       ♥','AI via OpenAI','CLASSIC = local','BYE = DOS','How do you do?']
-  let more=[],history=[],draft=[],pending,local
+  let more=[],history=[],draft=[],pending,local,paging=false
   function show(key){
-    const paging=more.length>0
     const input=pending&&!draft.length?['ELIZA ...']:[]
     if(!paging&&!input.length){
       const cells=['>',' ',...draft]
@@ -37,17 +36,21 @@ export function elizaSession(print,leave){
     print(rows,key,paging)
   }
   function page(){
-    // Use all six rows on long pages. The last one needs a prompt.
+    // A draft typed during the request can take several rows. If it would
+    // cover any of this reply, let the next page return to the intact draft.
+    if(!more.length){paging=false;return show()}
     const lines=more.splice(0,more.length>height?height:height-1)
+    const inputRows=1+Math.floor((2+draft.length)/width)
+    paging=more.length>0||lines.length+inputRows>height
     // Keep the arrow beside the text, even on a completely full row.
     const tail=[...lines.at(-1)]
-    if(more.length&&tail.length>width-2){
+    if(paging&&tail.length>width-2){
       const space=tail.lastIndexOf(' ')
       const at=space>0?space:width-2
       lines[lines.length-1]=tail.slice(0,at).join('')
       more.unshift(tail.slice(at).join('').trim())
     }
-    paper=[...paper,...lines].slice(more.length?-height:1-height)
+    paper=[...paper,...lines].slice(-height)
     show()
   }
   function reply(text){
@@ -90,8 +93,9 @@ export function elizaSession(print,leave){
   }
   function type(key){
     if(key==='Escape')return leave()
-    if(more.length){
+    if(paging){
       if(key==='Enter'||key==='ArrowDown'||key===' ')return page()
+      paging=false
       more=[]
     }
     if(key==='Backspace')draft.pop()
@@ -115,7 +119,8 @@ export function elizaSession(print,leave){
     show(key)
   }
   show()
-  return {type,get paging(){return more.length>0},stop(){
+  return {type,get paging(){return paging},stop(){
+    paging=false
     pending?.abort()
     pending=null
     history=[]

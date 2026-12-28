@@ -63,6 +63,41 @@ test('long answers fill six lines and keep a final unbroken token beside the cue
   assert.ok(!app.paging)
 })
 
+test('a reply arriving over a wrapped draft can be read in full before resuming',async t=>{
+  const reply=['a','b','c','d','e'].map(c=>c.repeat(columns)).join(' ')
+  const fetch=t.mock.method(globalThis,'fetch',async()=>Response.json({reply}))
+  const app=launch()
+  app.enter('first')
+  const draft='my follow-up question'
+  for(const c of draft)app.type(c)
+  await update()
+  assert.ok(app.paging)
+  assert.deepEqual(app.view().split('\n').slice(-5),[
+    ...reply.split(' ').slice(0,4),'e'.repeat(columns-2)+' ↓'
+  ])
+  app.type('ArrowDown')
+  assert.equal(app.paging,false)
+  assert.match(app.view(),/ee\n> my follow-up que\nstion$/)
+  assert.equal(fetch.mock.callCount(),1)
+})
+
+test('a full screen of typing never hides an incoming one-line reply',async t=>{
+  const fetch=t.mock.method(globalThis,'fetch',async()=>Response.json({reply:'Tell me more.'}))
+  const app=launch()
+  app.enter('first')
+  const draft='x'.repeat(90)
+  for(const c of draft)app.type(c)
+  await update()
+  assert.match(app.view(),/Tell me more\. ↓$/)
+  app.type('Enter')
+  assert.equal(app.paging,false)
+  assert.equal(app.view().replaceAll('\n',''),'> '+draft)
+  assert.equal(fetch.mock.callCount(),1)
+  app.type('Enter')
+  assert.equal(fetch.mock.callCount(),2)
+  assert.equal(JSON.parse(fetch.mock.calls[1].arguments[1].body).turns.at(-1),draft)
+})
+
 test('quota failure answers the same turn in BASIC and stays local',async t=>{
   const fetch=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:429}))
   const app=launch()
