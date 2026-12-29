@@ -1,0 +1,105 @@
+<style>
+  body { min-height:100dvh }
+  .rail nav { gap:clamp(1.25rem,3.4vw,3rem) }
+  header .rail button { display:inline-flex; align-items:center; font-weight:700 }
+  #slow::before { content:""; width:.84em; height:.84em; border:2px solid currentColor }
+  #slow[aria-pressed=true] { color:var(--beam) }
+  #slow[aria-pressed=true]::before { background:currentColor; box-shadow:inset 0 0 0 2px var(--ultra) }
+  #play svg { width:1.2em }
+  .gallery { overflow:clip; align-items:center }
+  .takes {
+    display:flex; justify-content:center; align-items:center;
+    gap:clamp(1rem,3.8vw,4rem); text-align:center;
+    padding-block:clamp(2rem,6svh,5rem);
+  }
+  .take { min-width:0; flex:1; max-width:min(40rem,65svh) }
+  .take h2 { font-size:clamp(2.7rem,4.5vw,4.6rem); margin:clamp(1.7rem,4vh,3rem) 0 .35rem }
+  .solo,.choices button {
+    font:700 var(--label)/1.2 var(--mono); min-height:44px; color:var(--ultra);
+    text-underline-offset:.25em; text-decoration:underline; text-decoration-skip-ink:none;
+  }
+  .solo:hover { color:var(--ink) }
+  .choices { justify-content:center; gap:clamp(1.2rem,4vw,4rem); padding-bottom:env(safe-area-inset-bottom) }
+  .choices button { text-decoration:none }
+  .choices button[aria-pressed=true] { text-decoration:underline }
+  .choices button:hover { color:var(--ink) }
+  .frame, .motion { position:relative; width:100%; aspect-ratio:1 }
+  .frame .crt-set { max-width:none }
+  .replay-one { position:absolute; inset:0; width:100%; height:100%; z-index:1; -webkit-tap-highlight-color:transparent }
+  .replay-one:focus-visible { outline-offset:6px }
+  .motion { visibility:hidden; transform-origin:50% 73% }
+  .ready .motion { visibility:visible }
+  .play .motion { animation:var(--effect) calc(var(--duration) * var(--rate,1)) var(--ease) backwards }
+  .take:not(.play) .monitor *, .take .monitor .picture { animation:none }
+  @media(prefers-reduced-motion:reduce) {
+    .take .monitor *, .take .computer .glint { animation:none!important }
+  }
+  .take { --ease:cubic-bezier(.18,.78,.29,1) }
+  #pop { --effect:soft-pop; --duration:420ms }
+  #float { --effect:float-up; --duration:540ms; --ease:cubic-bezier(.2,.67,.22,1) }
+  #scan { --effect:scan-in; --duration:560ms; --ease:cubic-bezier(.4,0,.16,1) }
+  @keyframes soft-pop {
+    0% { opacity:0; transform:scale(.72) }
+    40% { opacity:1 }
+    to { transform:scale(1) }
+  }
+  @keyframes float-up {
+    0% { opacity:0; transform:translateY(13%) }
+    55% { opacity:1 }
+    to { transform:translateY(0) }
+  }
+  @keyframes scan-in {
+    0% { clip-path:inset(50% 50% 50% 50%) }
+    24% { clip-path:inset(49.7% 1% 49.7% 1%) }
+    to { clip-path:inset(-16% -16% -16% -16%) }
+  }
+  #scan.play .motion::after {
+    content:""; position:absolute; z-index:1; top:calc(50% - 1px); left:0; width:100%; height:2px;
+    background:white; box-shadow:0 0 6px 1px #fff,0 0 15px 2px #6affe8;
+    animation:beam-in calc(var(--duration) * var(--rate,1)) var(--ease) both;
+  }
+  @keyframes beam-in {
+    from { transform:scaleX(0) }
+    24% { transform:scaleX(1); opacity:1 }
+    45%,to { opacity:0 }
+  }
+  body.single .solo { display:none }
+  body.single .take { max-width:min(39rem,60svh,85vw) }
+  body.single .take h2 { font-size:clamp(3rem,5vw,5rem) }
+  @media(max-width:46rem) {
+    header .rail nav { gap:1.2rem }
+    .choices { gap:0; justify-content:space-between; padding-inline:6vw }
+    .choices [data-show=all] { display:none }
+    body.single .take { max-width:min(28rem,55svh,88vw) }
+    body.single .take h2 { font-size:clamp(3.2rem,14vw,4.25rem) }
+  }
+</style></head>
+<body>
+<header><div class="rail line">
+  <!-- LOGO -->
+  <nav aria-label="Playback">
+    <button id="slow" aria-pressed="false">Half speed</button>
+    <button id="play">
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v6h6M3 8a7.4 7.4 0 1 1 .3 5"/></svg>
+      <span>Replay all</span>
+    </button>
+  </nav>
+</div></header>
+<main class="gallery" aria-label="Computer entrances">
+  <div class="rail takes">
+    <section class="take" id="pop"><h2>Soft <em>pop</em></h2></section>
+    <section class="take" id="float"><h2>Float <em>up</em></h2></section>
+    <section class="take" id="scan"><h2>Scan <em>in</em></h2></section>
+  </div>
+</main>
+<footer hidden><nav class="rail choices" aria-label="Entrances">
+  <button data-show="all">← Compare all</button>
+</nav></footer>
+<template id="scene">
+  <div class="frame">
+    <div class="motion" inert aria-hidden="true"><!-- COMPUTER --></div>
+    <button class="replay-one"></button>
+  </div>
+</template>
+<script>/* STUDY */</script>
+</body></html>

@@ -33,6 +33,10 @@ const heartCSS='@keyframes dplus-pulse{'+pulse.map(([t,k])=>t/period*100+'%{tran
 const text=read('intro/intro.css')+heartCSS+pinCSS
 const skip=`<button id="motion-skip" type="button" aria-label="Skip intro"><span>Skip<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 3 5 5-5 5m6-10 5 5-5 5"/></svg></span></button>`
 const early=`<script>
+if(location.hash==='#entrances'){
+  document.documentElement.hidden=true
+  location.replace('/entrances.html')
+}
 document.documentElement.toggleAttribute('data-highlight',new URLSearchParams(location.search).get('highlight')==='1')
 if (!/[/]skip([.]html)?[/]?$/i.test(location.pathname) &&
     !new URLSearchParams(location.search).has('skip') &&
@@ -72,6 +76,19 @@ const site=base
   .replace('</body>',()=> '<script>/*! '+license+' */\n'+js.replace(/<\/script/gi,'<\\/script')+'</script></body>')
 
 writeFileSync('dist/index.html',site)
+
+// Keep the motion study separate from the homepage and the 3D player.
+const study=await build({entryPoints:['site/entrances.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020'})
+const studyHead=base.split('</head>')[0].replace('<title>D++</title>','<title>Computer entrances · D++</title>')
+  .replace('.monitor #phosphor ','.monitor [id$="-phosphor"] ')
+const [logo]=base.match(/<a class="logo"[\s\S]*?<\/a>/)
+const [computer]=base.match(/<div class="crt-set">[\s\S]*?<\/div>/)
+const studyBody=read('site/entrances.html')
+  .replace('<!-- LOGO -->',()=>logo.replace('#home','/skip'))
+  .replace('<!-- COMPUTER -->',()=>computer)
+  .replace('/* STUDY */',()=>study.outputFiles[0].text)
+writeFileSync('dist/entrances.html',studyHead+'<style>'+read('intro/intro.css')+'</style>'+studyBody)
+
 copyFileSync('site/whitepaper.txt','dist/whitepaper.txt')
 writeFileSync('dist/dplus-frames.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><title>D++</title></head><body>'+film+'</body></html>')
 for (const name of readdirSync('site/images')) {
