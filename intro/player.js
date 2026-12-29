@@ -260,8 +260,13 @@ function resumeScreen(){
     if(a.playState==='paused')a.play()
   }
 }
+// Don't replay the entrance on a trip back from Projects or after assembly.
+shell.addEventListener('animationend',event=>{
+  if(event.animationName==='crt-pop')shell.setAttribute('data-seated','')
+})
 function finish(){
   stop()
+  if(shell.dataset.fit==='ready')shell.setAttribute('data-seated','')
   resetPose()
   previousPageTime=undefined
   machine.style.removeProperty('--lens-off')
@@ -423,6 +428,7 @@ function enter(){
   active=true
   stage.toggleAttribute('data-start',take==='macro'&&!scene)
   doc.dataset.boot='building'
+  shell.removeAttribute('data-seated')
   cable.style.strokeDasharray=length+' '+length
   lastCable=-1
   glow.hidden=true

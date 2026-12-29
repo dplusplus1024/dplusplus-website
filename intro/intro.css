@@ -55,6 +55,20 @@ body[data-view=home] #outer>footer .footer-social{display:none}
 .crt-set:not([data-art-ready]):not([data-fit=parts],[data-fit=case]){
   visibility:hidden;opacity:0
 }
+/* Direct visits and early skips bring in the entire toy in one piece. */
+@media screen and (prefers-reduced-motion:no-preference){
+  html:not([data-boot]) .crt-set[data-art-ready]:not([data-seated]){
+    transform-origin:50% 72%;
+    animation:crt-pop .46s ease-in-out
+  }
+}
+@keyframes crt-pop{
+  0%{opacity:0;transform:translateY(4%) rotate(-2.8deg) scale(.76);animation-timing-function:cubic-bezier(.18,.72,.32,1)}
+  18%{opacity:1}
+  52%{transform:translateY(-.7%) rotate(.55deg) scale(1.035)}
+  78%{transform:translateY(.15%) rotate(-.12deg) scale(.992)}
+  100%{transform:none}
+}
 .desk-shadow{position:absolute;inset:0;visibility:visible;pointer-events:none}
 .desk-shadow canvas{position:absolute;pointer-events:none}
 .desk-shadow + .computer .hardware{filter:none}
