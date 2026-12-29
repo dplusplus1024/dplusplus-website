@@ -21,6 +21,9 @@ function launch(mode){
     get thinking(){return thinking},get cursor(){return cursor}}
 }
 const update=()=>new Promise(done=>setImmediate(done))
+const doctorOpening='HOW DO YOU DO.\nPLEASE TELL ME\nYOUR PROBLEM\n> '
+const basicOpening="HI! I'M ELIZA.\nWHAT'S YOUR\nPROBLEM?\n> "
+const aiOpening="Hi! I'm Eliza.\nWhat's your\nproblem?\n> "
 
 test('ELIZA menu opens on 2027 and only a submitted AI message calls the server',async t=>{
   const fetch=t.mock.method(globalThis,'fetch',async()=>Response.json({reply:'How so?'}))
@@ -31,7 +34,7 @@ test('ELIZA menu opens on 2027 and only a submitted AI message calls the server'
   assert.ok(app.choosing)
   app.type('Enter')
   assert.ok(!app.choosing&&app.cursor)
-  assert.equal(app.view(),launch().view())
+  assert.equal(app.view(),aiOpening)
   const direct=launch('menu')
   direct.type('3')
   assert.equal(direct.view(),app.view())
@@ -44,11 +47,11 @@ test('ELIZA menu opens on 2027 and only a submitted AI message calls the server'
 
 test('both vintage choices stay local, with number keys, arrow wrap and Escape',t=>{
   const fetch=t.mock.method(globalThis,'fetch',()=>{throw Error('Unexpected request')})
-  for(const [number,year] of [['1','1966'],['2','1977']]){
+  for(const [number,opening] of [['1',doctorOpening],['2',basicOpening]]){
     const app=launch('menu')
     app.type(number)
     assert.ok(!app.choosing&&app.cursor)
-    assert.match(app.view(),new RegExp(year+'  LOCAL'))
+    assert.equal(app.view(),opening)
     const arrows=launch('menu')
     arrows.type(number==='1'?'ArrowDown':'ArrowUp')
     assert.ok(arrows.view().includes('> '+number+')'))
@@ -82,8 +85,7 @@ test('ELIZA wraps on words and can page through a long answer without a second c
   assert.ok(wrap(reply).every(line=>[...line].length<=columns))
   const fetch=t.mock.method(globalThis,'fetch',async()=>Response.json({reply}))
   const app=launch()
-  assert.match(app.view(),/AI via OpenAI/)
-  assert.ok(app.view().replaceAll('\n',' ').includes("Hi! I'm Eliza. What's your problem?"))
+  assert.equal(app.view(),aiOpening)
   app.enter('hello')
   await update()
   assert.match(app.view(),/ ↓$/)
@@ -175,10 +177,10 @@ test('direct DOCTOR, CLASSIC and BASIC stay local, and switching clears memory',
   const app=launch()
   app.enter('classic')
   assert.equal(app.view(),launch('classic').view())
-  assert.match(app.view().replaceAll('\n',' '),/1966  LOCAL HOW DO YOU DO. PLEASE TELL ME YOUR PROBLEM/)
+  assert.equal(app.view(),doctorOpening)
   app.enter('my robot dances')
   app.enter('basic')
-  assert.match(app.view(),/1977.*LOCAL/)
+  assert.equal(app.view(),basicOpening)
   app.enter('hello')
   app.enter('hello')
   assert.match(app.view(),/REPEAT/)

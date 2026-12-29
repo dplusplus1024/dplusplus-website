@@ -23,7 +23,7 @@ export function wrap(text){
 }
 
 export function elizaSession(print,leave,mode='ai'){
-  let paper=['AI via OpenAI   ♥','CLASSIC = local',...wrap("Hi! I'm Eliza. What's your problem?")]
+  let paper=wrap("Hi! I'm Eliza. What's your problem?")
   let more=[],history=[],draft=[],pending,local,paging=false
   let failed='',retryAt=0
   let choice=mode==='menu'?3:0
@@ -92,9 +92,9 @@ export function elizaSession(print,leave,mode='ai'){
     failed=''
     retryAt=0
     paper=[]
-    // Keep the local indicator visible on the first page, even when the
-    // same turn that exhausted the credits produces a long response.
-    more=[basic?'ELIZA 1977  LOCAL':'ELIZA 1966  LOCAL',...wrap(text?respond(text):greeting)]
+    more=wrap(text?respond(text):greeting)
+    // Only announce an automatic fallback during an existing conversation.
+    if(text)more.unshift(basic?'ELIZA 1977  LOCAL':'ELIZA 1966  LOCAL')
     page()
   }
   function recover(text,response,timedOut){
