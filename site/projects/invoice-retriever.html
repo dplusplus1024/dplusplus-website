@@ -438,7 +438,7 @@ html:has(#project-search[open]) { overflow:hidden; }
 
         <form class="stack" id="step-two" hidden novalidate>
           <div>
-            <label class="label" for="amount">Amount in sats</label>
+            <label class="label" for="amount">Amount in ₿</label>
             <input id="amount" type="number" min="1" step="1" inputmode="numeric" aria-describedby="limits" required>
             <p id="limits" class="hint"></p>
           </div>
@@ -1281,15 +1281,15 @@ var QRCode;
     const comments = Math.max(0, parseInt(data.commentAllowed, 10) || 0)
     const min = Math.max(1, Math.ceil(data.minSendable / 1000))
     const max = Math.floor(data.maxSendable / 1000)
-    if (max < min) return error('This address can’t accept a whole sat. Try another address.')
+    if (max < min) return error('No whole-number amount fits this range. Try another address.')
     pay = { callback: data.callback, glitch, min, max }
 
     details.reset()
     amount.min = min
     amount.max = max
     if (glitch || min === max) amount.value = min
-    byId('limits').textContent = min === max ? 'Fixed amount' :
-      min.toLocaleString() + ' to ' + max.toLocaleString() + ' sats'
+    byId('limits').textContent = min === max ? 'Fixed amount of ₿' + min.toLocaleString() :
+      '₿' + min.toLocaleString() + ' to ₿' + max.toLocaleString()
     amount.readOnly = min === max
     byId('glitch').hidden = !glitch
     byId('my-note').hidden = !comments || glitch || /@pbhackathon\.com$/i.test(recipient)
@@ -1321,7 +1321,7 @@ var QRCode;
     } catch {
       qr.textContent = 'Open in wallet ↗'
     }
-    show(result, 'Sample invoice for ' + sats.toLocaleString() + (sats === 1 ? ' sat.' : ' sats.') + ' No payment is possible.', byId('lightning-link'))
+    show(result, 'Sample invoice for ₿' + sats.toLocaleString() + '. No payment is possible.', byId('lightning-link'))
   })
 
   function reset() {

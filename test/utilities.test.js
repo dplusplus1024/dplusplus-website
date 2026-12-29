@@ -38,6 +38,19 @@ test('every menu page fits, wraps and dispatches a shortcut',()=>{
   dir.stop()
 })
 
+test('Up recalls from a single result and still navigates multipage results',()=>{
+  const short=start('calc 2+2')
+  short.type('ArrowUp')
+  assert.deepEqual(short.launched,[['','ArrowUp']])
+  const long=start('decode demo')
+  const first=long.screen
+  long.type('ArrowDown')
+  assert.notDeepEqual(long.screen,first)
+  long.type('ArrowUp')
+  assert.deepEqual(long.screen,first)
+  assert.deepEqual(long.launched,[])
+})
+
 test('the plain text reader reaches all 12 sections and respects CRT width',()=>{
   const paper=readFileSync('dist/whitepaper.txt','utf8')
   for(let n=1;n<=12;n++)assert.ok(linesForPaper(paper,'WHITEPAPER.TXT '+n)[0].startsWith(n+'. '))
@@ -57,7 +70,8 @@ function review(app){
 test('malformed input, local decode and the complete rehearsal never call fetch',async t=>{
   const request=t.mock.method(globalThis,'fetch',async()=>{throw Error('Should stay local')})
   for(const arg of ['abc','not raw hex',sample.hex+'00','00'.repeat(100001)])assert.throws(()=>inspectHex(arg))
-  assert.equal(sample.review[2][1],'21,000 sats')
+  assert.equal(sample.review[0].at(-1),'₿21,000')
+  assert.equal(sample.review[2][1],'₿21,000')
   assert.equal(sample.review[2].slice(2).join(''),'bc1qgfpyysjzgfpyysjzgfpyysjzgfpyysjz5t4fq5')
   const local=start('decode')
   local.paste(sample.hex)

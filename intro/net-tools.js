@@ -1,5 +1,7 @@
 // Read-only CRT utilities. No relay, cookies or referrer; the selected
 // service still sees the connection and the requested identifier.
+import {bitcoin,feeRate} from './bitcoin-units.js'
+
 const api = 'https://mempool.space/api/'
 const dns = 'https://dns.google/resolve'
 const source = 'mempool.space'
@@ -43,11 +45,13 @@ async function resolveName(arg, get) {
 }
 
 async function convert(arg, get) {
-  const usage = ['CONVERT amount', '10000 sats', '0.01 BTC', '5 USD or $5']
-  const match = /^(\$)?(\d{1,16}(?:\.\d{1,8})?|\.\d{1,8})\s*(sats?|btc|usd)?$/.exec(arg)
-  if (!match || match[1] && match[3] && match[3]!=='usd') return usage
+  const usage = ['CONVERT amount', '₿10000', '0.01 BTC', '5 USD or $5']
+  // Accept pasted display amounts as well as the old keyboard shorthand.
+  if (/^₿\d{1,3}(,\d{3})+$/.test(arg)) arg = arg.replaceAll(',', '')
+  const match = /^([$₿])?(\d{1,16}(?:\.\d{1,8})?|\.\d{1,8})\s*(sats?|btc|usd)?$/.exec(arg)
+  if (!match || (match[1]==='₿' && match[3]) || (match[1]==='$' && match[3] && match[3]!=='usd')) return usage
   const amount = Number(match[2])
-  const unit = match[3] || (match[1] ? 'usd' : 'sats')
+  const unit = match[3] || (match[1]==='$' ? 'usd' : 'sats')
   const places = match[2].split('.')[1]?.length || 0
   if (amount<=0 || places>(unit==='btc'?8:unit==='usd'?2:0) ||
       amount>(unit==='btc'?21000000:unit==='usd'?1e12:21e14)) return usage
@@ -58,7 +62,7 @@ async function convert(arg, get) {
   if (sats>21e14) return ['Amount too large']
   const usd = unit==='usd' ? amount : sats/1e8*price
   const dollars = usd<.01 ? '<$0.01' : '$'+usd.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
-  return [source, '$'+number(price)+'/BTC', (unit==='usd'?'~':'')+number(sats)+(sats===1?' sat':' sats'),
+  return [source, '$'+number(price)+'/BTC', (unit==='usd'?'~':'')+bitcoin(sats),
     (sats/1e8).toFixed(8)+' BTC', (unit==='usd'||usd<.01?'':'~')+dollars]
 }
 
@@ -81,10 +85,11 @@ async function run(name, arg, get) {
   if (name==='nslookup') return resolveName(arg,get)
   if (name==='convert') return convert(arg,get)
   if (name==='fees') {
-    const f = await get(api+'v1/fees/recommended')
+    const f = await get(api+'v1/fees/precise')
     const rates = [f.fastestFee,f.halfHourFee,f.hourFee,f.economyFee]
     check(rates.every(x=>Number.isFinite(x) && x>=0))
-    return [source,'Fees in sat/vB',...['Next','30 min','60 min','Economy'].map((label,i)=>label.padEnd(9)+number(rates[i]))]
+    const targets = ['Next','30 min','60 min','Economy']
+    return [source,'Target        ₿/vb',...targets.map((label,i)=>label+' '+feeRate(rates[i]).padStart(17-label.length))]
   }
   if (name==='block') {
     const tip = !arg || arg==='latest' || arg==='tip'
@@ -103,7 +108,8 @@ async function run(name, arg, get) {
           typeof t.status?.confirmed==='boolean' && (!t.status.confirmed || uint(t.status.block_height)))
     const size = Math.ceil(t.weight/4)
     const status = t.status.confirmed?'In block '+number(t.status.block_height):'Unconfirmed'
-    const fees = t.vin[0]?.is_coinbase ? ['Coinbase'] : ['Fee '+number(t.fee)+' sat',number(t.fee/size)+' sat/vB']
+    const fees = t.vin[0]?.is_coinbase ? ['Coinbase'] :
+      ['Fee '+bitcoin(t.fee),feeRate(t.fee/size,'₿')+'/vb']
     return [source,status,t.vin.length+' in / '+t.vout.length+' out',number(size)+' vB',...fees]
   }
   return ['Unknown utility']

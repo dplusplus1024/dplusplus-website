@@ -24,6 +24,7 @@ export function wrap(text){
 export function elizaSession(print,leave){
   let paper=['AI via OpenAI   ♥','CLASSIC = local',...wrap("Hi! I'm Eliza. What's your problem?")]
   let more=[],history=[],draft=[],pending,local,paging=false
+  let failed='',retryAt=0
   function show(key){
     const input=pending&&!draft.length?['ELIZA ...']:[]
     if(!paging&&!input.length){
@@ -58,33 +59,55 @@ export function elizaSession(print,leave){
     if(more.length)page()
     else show()
   }
+  function busy(){
+    return 'AI busy. '+Math.max(1,Math.ceil((retryAt-Date.now())/1000))+'s'
+  }
+  function recover(text,response,timedOut){
+    const reason=response?.headers.get('X-Eliza-Status')
+    if(reason==='quota'||reason==='unconfigured'||[404,405].includes(response?.status)){
+      history=[]
+      paper=['ELIZA 1977  LOCAL']
+      local=classicEliza()
+      return answerLocally(text)
+    }
+    // A failed exchange is never added to history or resent without consent.
+    failed=text
+    let status='AI unavailable'
+    if(response?.status===429){
+      const seconds=Number(response.headers.get('Retry-After'))
+      retryAt=Date.now()+1000*(seconds>0&&seconds<=3600?seconds:10)
+      status=busy()
+    }else if(response?.status===401)status='Sign in again'
+    else if(timedOut||reason==='timeout')status='AI timed out'
+    else if(reason==='too-long')status='Reply too long'
+    more=[status,'RETRY to resend','CLASSIC = local']
+    page()
+  }
   async function send(text){
     const request=new AbortController()
     pending=request
     show()
-    const timer=setTimeout(()=>request.abort(),8000)
+    const timer=setTimeout(()=>request.abort(),15000)
+    let response,answer
     try{
-      const response=await fetch('/api/eliza',{
+      response=await fetch('/api/eliza',{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({turns:[...history,text]}),signal:request.signal
       })
       if(!response.ok)throw Error('Offline')
-      const {reply:answer}=await response.json()
+      answer=(await response.json()).reply
       if(typeof answer!=='string'||!answer.trim())throw Error('Empty reply')
-      if(pending!==request)return
-      pending=null
-      history=[...history,text,answer].slice(-6)
-      reply(answer.replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-'))
     }catch{
       if(pending!==request)return
       pending=null
-      history=[]
-      paper=['ELIZA 1977  LOCAL']
-      local=classicEliza()
-      answerLocally(text)
+      return recover(text,response,request.signal.aborted)
     }finally{
       clearTimeout(timer)
     }
+    if(pending!==request)return
+    pending=null
+    history=[...history,text,answer].slice(-6)
+    reply(answer.replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-'))
   }
   function answerLocally(text){
     const answer=local(text)
@@ -100,11 +123,18 @@ export function elizaSession(print,leave){
     }
     if(key==='Backspace')draft.pop()
     else if(key==='Enter'){
-      const text=draft.join('').trim()
+      let text=draft.join('').trim()
       if(/^(exit|quit|bye)$/i.test(text))return leave()
       if(!text||pending)return
+      const classic=/^classic$/i.test(text)
+      if(!local&&!classic&&Date.now()<retryAt){
+        more=[busy()]
+        return page()
+      }
       draft=[]
-      if(/^classic$/i.test(text)){
+      if(failed&&/^retry$/i.test(text))text=failed
+      failed=''
+      if(classic){
         local=classicEliza()
         history=[]
         paper=['ELIZA 1977  LOCAL']
@@ -123,6 +153,7 @@ export function elizaSession(print,leave){
     paging=false
     pending?.abort()
     pending=null
+    failed=''
     history=[]
     draft=[]
     paper=[]

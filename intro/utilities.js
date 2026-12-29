@@ -27,7 +27,7 @@ const prompts={
   hexdump:['HEXDUMP.EXE','Text to UTF-8 hex'],
   qr:['QR.EXE  / LOCAL','Text or URL?','Max 120 bytes'],
   nslookup:['Google DNS lookup','Public domain?','Try example.org'],
-  convert:['CONVERT.EXE','Amount? Try $1','or 10000 sats'],
+  convert:['CONVERT.EXE','Amount? Try $1','or ₿10000'],
   tx:['mempool.space','Public TX lookup','TXID?'],
   decode:['DECODE / LOCAL','Paste raw TX hex','No private keys','or type DEMO'],
   broadcast:['BROADCAST','Bitcoin mainnet','Signed TX hex only','No private keys','or type DEMO']
@@ -204,6 +204,9 @@ export function utilitySession({name,arg}, {display,machine,print,ready,quit,lau
       return quit()
     }
     if(phase==='reader'){
+      // Single-screen results have no previous page. Recall the command
+      // right away, just as typing a letter starts the next command.
+      if(key==='ArrowUp'&&pages.length===1&&!tx&&!destination)return launch('',key)
       if(back){page=Math.max(0,page-1);return render()}
       if(next){
         if(page+1<pages.length){page++;return render()}

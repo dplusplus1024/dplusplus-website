@@ -100,7 +100,7 @@ test('a full screen of typing never hides an incoming one-line reply',async t=>{
 })
 
 test('quota failure answers the same turn in BASIC and stays local',async t=>{
-  const fetch=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:429}))
+  const fetch=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:429,headers:{'X-Eliza-Status':'quota'}}))
   const app=launch()
   app.enter('hello')
   await update()
@@ -113,6 +113,64 @@ test('quota failure answers the same turn in BASIC and stays local',async t=>{
   other.enter('hello')
   assert.match(other.view(),/HOW DO YOU DO/)
   assert.equal(fetch.mock.callCount(),1)
+})
+
+test('temporary failures preserve context and only RETRY repeats a question',async t=>{
+  const answers=[
+    ()=>Response.json({reply:'How so?'}),
+    ()=>new Response(null,{status:503,headers:{'X-Eliza-Status':'timeout'}}),
+    ()=>Response.json({reply:'Aha!'}),
+    ()=>{throw Error('offline')},
+    ()=>Response.json({reply:' '}),
+    ()=>new Response('Not JSON'),
+    ()=>Response.json({reply:'Back again.'})
+  ]
+  const sent=[]
+  t.mock.method(globalThis,'fetch',async(_,options)=>{
+    sent.push(JSON.parse(options.body).turns)
+    return answers.shift()()
+  })
+  const app=launch()
+  app.enter('one')
+  await update()
+  app.enter('two')
+  await update()
+  assert.match(app.view(),/AI timed out\nRETRY to resend/)
+  assert.equal(sent.length,2)
+  app.enter('retry')
+  await update()
+  assert.deepEqual(sent[2],['one','How so?','two'])
+  assert.match(app.view(),/Aha!/)
+  for(const prompt of ['three','four','five']){
+    app.enter(prompt)
+    await update()
+    assert.match(app.view(),/RETRY to resend/)
+  }
+  app.enter('six')
+  await update()
+  assert.deepEqual(sent.at(-1),['one','How so?','two','Aha!','six'])
+  assert.match(app.view(),/Back again/)
+})
+
+test('rate limits keep the draft and never switch modes automatically',async t=>{
+  let now=Date.now()
+  t.mock.method(Date,'now',()=>now)
+  const fetch=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:429,headers:{'Retry-After':'8'}}))
+  const app=launch()
+  app.enter('hello')
+  await update()
+  assert.match(app.view(),/AI busy. 8s/)
+  app.enter('next')
+  assert.match(app.view(),/> next$/)
+  assert.equal(fetch.mock.callCount(),1)
+  now+=8000
+  app.enter('')
+  await update()
+  assert.deepEqual(JSON.parse(fetch.mock.calls[1].arguments[1].body).turns,['next'])
+  app.enter('CLASSIC')
+  app.enter('hello')
+  assert.match(app.view(),/HOW DO YOU DO/)
+  assert.equal(fetch.mock.callCount(),2)
 })
 
 test('nothing leaves the CRT until Enter and stopping discards late replies',async t=>{

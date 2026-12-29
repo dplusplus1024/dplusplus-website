@@ -1,3 +1,4 @@
+import {bitcoin} from './bitcoin-units.js'
 import {Transaction,address} from 'bitcoinjs-lib'
 
 // This deliberately nonexistent outpoint is only for rehearsing the screens.
@@ -17,11 +18,11 @@ export function inspectHex(text){
   if(total>2100000000000000n)throw Error('Invalid output total')
   const review=[
     [demo?'DEMO ONLY':'Mainnet review',tx.ins.length+' in / '+tx.outs.length+' out',
-      tx.virtualSize()+' vB','Total outputs',total.toLocaleString('en-US')+' sats'],
+      tx.virtualSize()+' vB','Total outputs',bitcoin(total)],
     ['TXID',...id.match(/.{1,16}/g)]
   ]
   tx.outs.forEach(({script,value},i)=>{
-    const output=['Output #'+(i+1),value.toLocaleString('en-US')+' sats']
+    const output=['Output #'+(i+1),bitcoin(value)]
     review.push(output)
     try{
       output.push(...address.fromOutputScript(script).match(/.{1,16}/g))

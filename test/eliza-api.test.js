@@ -88,7 +88,7 @@ test('ELIZA keeps provider errors and incomplete output private', async t => {
     () => new Response('private provider details', { status: 500 }),
     () => { throw new Error('network error') },
     () => Response.json({ status: 'incomplete', output: [] }),
-    () => completed('x'.repeat(321))
+    () => completed('x'.repeat(1025))
   ]
   const { ask } = await setup(t, () => replies.shift()())
   for (const status of [429, 503, 503, 503, 503]) {
@@ -111,8 +111,34 @@ test('provider diagnostics retain only a recognized reason and HTTP status', asy
   }, { status: 429 }))
   const result = await ask()
   assert.equal(result.status, 429)
+  assert.equal(result.headers.get('X-Eliza-Status'), 'quota')
   assert.equal(await result.text(), '')
   assert.deepEqual(warn.mock.calls[0].arguments, ['ELIZA provider status', 429, 'credit_balance_exhausted'])
+})
+
+test('a long completed reply can also be sent as context on the next turn', async t => {
+  const story = 'An iridescent computer. '.repeat(24).trim()
+  const { ask } = await setup(t, () => completed(story))
+  const first = await ask()
+  assert.equal((await first.json()).reply, story)
+  assert.equal((await ask({ turns: ['Hi', story, 'And then?'] })).status, 200)
+  assert.equal((await ask({ turns: [story] })).status, 400)
+  assert.equal((await ask({ turns: ['Hi', 'a'.repeat(1025), 'More?'] })).status, 400)
+})
+
+test('rate limiting and incomplete replies are distinct from depleted credit', async t => {
+  const replies = [
+    Response.json({ error: { code: 'rate_limit_exceeded' } }, { status: 429, headers: { 'Retry-After': '3' } }),
+    Response.json({ status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' },
+      output: [{ type: 'message', content: [{ type: 'output_text', text: 'partial answer' }] }] })
+  ]
+  const { ask } = await setup(t, () => replies.shift())
+  const busy = await ask()
+  assert.equal(busy.headers.get('X-Eliza-Status'), 'busy')
+  assert.equal(busy.headers.get('Retry-After'), '3')
+  const incomplete = await ask()
+  assert.equal(incomplete.headers.get('X-Eliza-Status'), 'too-long')
+  assert.equal(await incomplete.text(), '')
 })
 
 test('the per-address limit blocks excess calls and resets after one minute', async t => {
@@ -121,7 +147,10 @@ test('the per-address limit blocks excess calls and resets after one minute', as
   const { ask, fetch } = await setup(t)
   const sameClient = () => ask(undefined, { 'x-real-ip': '192.0.2.1' })
   for (let i = 0; i < 20; i++) assert.equal((await sameClient()).status, 200)
-  assert.equal((await sameClient()).status, 429)
+  const limited = await sameClient()
+  assert.equal(limited.status, 429)
+  assert.equal(limited.headers.get('X-Eliza-Status'), 'busy')
+  assert.ok(Number(limited.headers.get('Retry-After')) > 0)
   assert.equal(fetch.mock.callCount(), 20)
   assert.equal((await ask(undefined, { 'x-real-ip': '192.0.2.2' })).status, 200)
   now += 60_000

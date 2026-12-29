@@ -359,7 +359,7 @@ export function hop(){
       if(s.magnet>0)rect(c,gold,303-Math.ceil(s.magnet*12),34,Math.ceil(s.magnet*12),2)
       text(c,String(s.score).padStart(5,'0'),17,16,2,white)
       if(s.shield)heart(c,93,23)
-      text(c,'₿ '+s.coins,303,16,2,gold,'right')
+      text(c,'₿'+s.coins,303,16,2,gold,'right')
       if(s.distance>105&&s.distance<218&&s.coins<=3){
         text(c,'JUMP TWICE!',160,53,2,ink,'center')
         text(c,'JUMP TWICE!',160,51,2,white,'center')

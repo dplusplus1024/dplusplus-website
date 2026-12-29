@@ -7,7 +7,7 @@ const base='https://mempool.space/api/'
 const txs=[{fee:100,vsize:200},{fee:45,vsize:10},{fee:120,vsize:40}]
 const answer=data=>({ok:true,json:async()=>data})
 
-test('the nine most recent transactions sort by sat/vB without credentials', async t=>{
+test('the nine most recent transactions sort by ₿/vb without credentials', async t=>{
   const calls=[]
   const signal=new AbortController().signal
   t.mock.method(globalThis,'fetch',async (url,options)=>{
@@ -57,7 +57,7 @@ test('reduced motion, preview, block detection, suspended fetches and exit',asyn
   const app=mempool(screen,machine,()=>live)
   const wait=async ms=>{t.mock.timers.tick(ms);await setImmediate()}
   await wait(0)
-  assert.match(description,/900000/)
+  assert.match(description,/900000.*₿\/vb/)
   app.type('Enter')
   assert.match(description,/Illustrative/)
   await wait(4000)

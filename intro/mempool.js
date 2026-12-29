@@ -1,3 +1,4 @@
+import {feeRate} from './bitcoin-units.js'
 import {text} from './arcade-type.js'
 
 const white='#fff9fe',lime='#89ff6b',aqua='#88ffff',pink='#ff87ca',ink='#191144'
@@ -25,8 +26,8 @@ export async function snapshot(signal){
 }
 
 function rate(n){
-  if(n>0&&n<.01)return '<.01'
-  return n>=10000?'9999+':String(+n.toFixed(n<10?2:n<100?1:0))
+  if(n<10)return feeRate(n)
+  return n>=10000?'9999+':String(+n.toFixed(n<100?1:0))
 }
 
 function chip(ctx,x,y,index,time,packed){
@@ -60,7 +61,7 @@ function draw(ctx,feed,time,pack,progress){
   const label=(s,x,y,size,color=white,align='center')=>text(ctx,s,x,y,size,color,align)
   label('MEMPOOL',23,22,3,lime,'left')
   label(height==null?'DEMO':'#'+height,297,22,height>=1000000?2:3,height==null?pink:aqua,'right')
-  label(pack?(pack==='live'?'NEW BLOCK!':'PACKING DEMO'):height==null?'OFFLINE SAMPLE':rates.length+' recent tx by sat/vB',160,56,2)
+  label(pack?(pack==='live'?'NEW BLOCK!':'PACKING DEMO'):height==null?'OFFLINE SAMPLE':rates.length+' recent tx by ₿/vb',160,56,2)
   if(!rates.length){
     label('Waiting for tx...',160,116,2,aqua)
     return
@@ -129,7 +130,7 @@ export function mempool(display,machine,ready,quit){
   }
   function describe(){
     const summary=!feed?'Loading from mempool.space.':feed.height==null?'Offline sample.':
-      'Block '+feed.height+'. Recent fee rates in sats per vbyte: '+feed.rates.map(rate).join(', ')+'.'
+      'Block '+feed.height+'. Recent fee rates in ₿/vb: '+feed.rates.map(rate).join(', ')+'.'
     machine.setAttribute('aria-description','Mempool. '+summary+
       (pack?' Illustrative block.':' Enter or tap to preview packing.')+' Escape quits.')
   }

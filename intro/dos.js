@@ -8,8 +8,21 @@ const programs=['dplusplus','heart','btc','eliza',...Object.keys(games)]
 const help=['DIR/LS  list apps','CTRL+C  quit app','CLS     clear','EXIT    leave']
 const prompt='C:\\>'
 
-// Only the visible cells are kept. A continuation row can backspace into
-// its previous row, but a fresh command can't erase the prompt above it.
+// Recall belongs to one open prompt. Store arguments only for ordinary
+// lookups and expressions. QR, raw hex and other payloads stay out of it.
+const histories=new WeakMap()
+const recallArgs=new Set(['block','calc','convert','nslookup','ping','tree','tx','type','whitepaper'])
+function commandLine(rows){
+  let first=rows.length-1
+  while(first>0&&!rows[first].start)first--
+  // Never run or recall a suffix after its prompt has scrolled away.
+  if(!rows[first].start)return {}
+  const input=rows.slice(first).map(r=>r.cells.slice(r.start).join('')).join('')
+  return {first,input}
+}
+
+// A continuation row can backspace into its previous row, but a fresh
+// command can't erase the prompt above it.
 export function typeCell(rows,key){
   function append(prefix){
     if(rows.length===height)rows.shift()
@@ -19,26 +32,43 @@ export function typeCell(rows,key){
     append(prompt)
     if(key==='Enter')return
   }
+  if(key==='ArrowUp'||key==='ArrowDown'){
+    const history=histories.get(rows)
+    if(!history)return
+    const next=history.index+(key==='ArrowUp'?-1:1)
+    if(next<0||next>history.entries.length)return
+    const {first,input}=commandLine(rows)
+    if(input===undefined)return
+    if(history.index===history.entries.length)history.draft=input
+    history.index=next
+    rows.length=first
+    append(prompt)
+    for(const ch of history.entries[next]??history.draft)typeCell(rows,ch)
+    return
+  }
   const row=rows.at(-1)
   if(key==='Backspace'){
     if(!row.cells.length&&rows.length>1)rows.pop()
     const last=rows.at(-1)
     if(last.cells.length>last.start)last.cells.pop()
   }else if(key==='Enter'){
-    // Read back to the prompt, including when a full line leaves
-    // the cursor on an empty continuation.
-    let first=rows.length-1
-    while(first>0&&!rows[first].start)first--
-    const input=rows.slice(first).map(r=>r.cells.slice(r.start).join('')).join('')
-    // If the prompt has scrolled away, never run a command from a suffix.
-    const command=rows[first].start?input.trim().toLowerCase():null
+    const {input}=commandLine(rows)
+    const command=input?.trim().toLowerCase()
     // Enter just after an automatic line wrap starts on that empty line.
     if(!row.cells.length)rows.pop()
     if(command==='exit'||command==='bye'){
+      histories.delete(rows)
       rows.length=0
       return
     }
     const utility=command&&parseUtility(input)
+    const entries=histories.get(rows)?.entries||[]
+    if(command){
+      const entry=recallArgs.has(utility?.name)?input:input.trim().split(/\s/,1)[0]
+      if(entry!==entries.at(-1))entries.push(entry)
+      if(entries.length>32)entries.shift()
+    }
+    histories.set(rows,{entries,index:entries.length,draft:''})
     if(utility){append(prompt);return utility}
     const program=command?.replace(/\.exe$/,'')
     const name=program==='d++'?'dplusplus':program==='bitcoin'?'btc':program==='pong'?'rally':program
@@ -81,6 +111,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     pad?.remove()
     pad=null
     clearTimeout(powerTimer)
+    histories.delete(rows)
     rows.length=0
     display.replaceChildren()
     display.remove()
@@ -98,6 +129,11 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
   }
   function returnToPrompt(message){
     stop()
+    const history=histories.get(rows)
+    if(history){
+      history.index=history.entries.length
+      history.draft=''
+    }
     rows.length=0
     if(message)rows.push({cells:[...message],start:message.length})
     rows.push({cells:[...prompt],start:prompt.length})
@@ -154,10 +190,8 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
   function paste(text){
     if(utility){utility.paste?.(text);return}
     if(chat||game||stopDemo||!rows.length)return
-    let first=rows.length-1
-    while(first>0&&!rows[first].start)first--
-    if(!rows[first].start)return
-    const prefix=rows.slice(first).map(r=>r.cells.slice(r.start).join('')).join('')
+    const {input:prefix}=commandLine(rows)
+    if(prefix===undefined)return
     if(/^\s*(?:broadcast|decode|qr|hexdump)(?:\.exe)?\s+$/i.test(prefix)){
       type('Enter')
       utility?.paste?.(text)
@@ -251,6 +285,11 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     }
     if(target===pad&&key==='Escape')return type(key)
     if(key==='ArrowDown'&&chat?.paging){
+      event.preventDefault()
+      return type(key)
+    }
+    if(rows.length&&!chat&&!stopDemo&&(key==='ArrowUp'||key==='ArrowDown')){
+      if(target!==machine&&target!==pad&&target.closest?.('button,a,summary,form'))return
       event.preventDefault()
       return type(key)
     }

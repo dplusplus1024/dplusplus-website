@@ -35,7 +35,10 @@ locally. On Vercel, `/skip` opens the same page with autoplay off.
 ## The little computer
 
 Type `DIR` or `ls` on the homepage to list the apps. Press Ctrl+C to quit any
-running app and return to DOS.
+running app and return to DOS. At the prompt, Up recalls earlier commands,
+and Down returns to your draft. Exiting DOS clears the 32-entry history.
+Chat messages, raw transaction arguments, QR data and hex dump arguments
+are excluded.
 
 - `RALLY` starts a paddle duel. Move with W and S, the arrow keys, or a
   drag on the CRT. Space, Enter or a tap serves.
@@ -53,7 +56,10 @@ rate limiting. The broadcast command never contacts ELIZA.
 When a reply ends in ↓, press Enter or Down Arrow, or
 tap the glass to continue. Switching tabs or views keeps the program on
 screen. `BYE` returns to DOS. The screen also works offline once loaded.
-A static server or an unavailable API selects classic mode on the first reply.
+Missing API configuration or exhausted credits select classic mode for
+the session. Temporary failures keep the AI conversation intact. Type
+`RETRY` to resend the missed turn, ask a new question, or choose `CLASSIC`
+to stay local. There are no automatic retries.
 
 The authenticated, same-origin `POST /api/eliza` handler runs in Node
 middleware. Set `OPENAI_KEY` as a sensitive Vercel variable only where you
@@ -74,7 +80,9 @@ and never take commands or transaction data from a URL.
   Tap or press Enter to practice packing a block. A tip change animates
   packing too. This is an illustration, not a record of block membership.
 - `FEES`, `BLOCK 0`, `TX <txid>`, `CONVERT $5`, and `PING` use public
-  mempool.space endpoints. PING times four HTTPS requests.
+  mempool.space endpoints. FEES uses the precise feed, with rates in ₿/vb
+  to three decimal places. CONVERT accepts `₿1`, `1 sat`, or `0.00000001 BTC`
+  for the same amount. PING times four HTTPS requests.
   `NSLOOKUP example.org` and `PING dns.google` use Google Public DNS. The chosen
   provider sees the connection and requested public data.
 - `CALC (21+3)*4`, `HEXDUMP Hello`, `QR Hello` and `VER` run locally.

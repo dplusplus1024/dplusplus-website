@@ -109,3 +109,70 @@ test('blank input and built-in commands never report an error',()=>{
     assert.equal(lines(rows).at(-1),prompt)
   }
 })
+
+test('Up recalls the most recent commands without executing, Down restores the draft',()=>{
+  const rows=[]
+  enter(rows,'HeLLo')
+  enter(rows,'Whois')
+  enter(rows,'Whois')
+  enter(rows,'  ')
+  type(rows,'CaLc 2*')
+  const before=lines(rows)
+  typeCell(rows,'ArrowDown')
+  assert.deepEqual(lines(rows),before)
+  typeCell(rows,'ArrowUp')
+  assert.deepEqual(lines(rows),[...before.slice(0,-1),prompt+'Whois'])
+  typeCell(rows,'ArrowUp')
+  typeCell(rows,'ArrowUp')
+  assert.equal(lines(rows).at(-1),prompt+'HeLLo')
+  typeCell(rows,'ArrowDown')
+  assert.equal(lines(rows).at(-1),prompt+'Whois')
+  typeCell(rows,'ArrowDown')
+  assert.deepEqual(lines(rows),before)
+  assert.deepEqual(enter(rows,'3'),{name:'calc',arg:'2*3'})
+})
+
+test('a wrapped recall can be edited and run without changing the original entry',()=>{
+  const rows=[]
+  const command='NsLookup example.org AAAA'
+  enter(rows,command)
+  typeCell(rows,'ArrowUp')
+  assert.equal(lines(rows).slice(-2).join(''),prompt+command)
+  for(let i=0;i<3;i++)typeCell(rows,'Backspace')
+  assert.deepEqual(typeCell(rows,'Enter'),{name:'nslookup',arg:'example.org A'})
+  typeCell(rows,'ArrowUp')
+  typeCell(rows,'ArrowUp')
+  assert.equal(lines(rows).slice(-2).join(''),prompt+command)
+  assert.deepEqual(typeCell(rows,'Enter'),{name:'nslookup',arg:'example.org AAAA'})
+  const full='calc '+'1'.repeat(9)
+  enter(rows,full)
+  typeCell(rows,'ArrowUp')
+  assert.deepEqual(lines(rows).slice(-2),[prompt+full,''])
+  typeCell(rows,'ArrowDown')
+  assert.equal(lines(rows).at(-1),prompt)
+})
+
+test('history is bounded, local to one prompt and discarded on exit',()=>{
+  const rows=[],other=[]
+  for(let n=0;n<35;n++)enter(rows,'block '+n)
+  enter(other,'')
+  typeCell(other,'ArrowUp')
+  assert.equal(lines(other).at(-1),prompt)
+  for(let n=0;n<40;n++)typeCell(rows,'ArrowUp')
+  assert.equal(lines(rows).at(-1),prompt+'block 3')
+  for(let n=0;n<40;n++)typeCell(rows,'ArrowDown')
+  enter(rows,'bye')
+  typeCell(rows,'Enter')
+  typeCell(rows,'ArrowUp')
+  assert.deepEqual(lines(rows),[prompt])
+})
+
+test('raw transaction, QR and hex arguments are excluded from recall',()=>{
+  const rows=[]
+  for(const name of ['BRoadcast','deCode.exe','QR','hexdump']){
+    enter(rows,name+' private payload')
+    typeCell(rows,'ArrowUp')
+    assert.equal(lines(rows).at(-1),prompt+name)
+    assert.equal(typeCell(rows,'Enter').arg,'')
+  }
+})
