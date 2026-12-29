@@ -28,7 +28,7 @@ const aiOpening="Hi! I'm Eliza.\nWhat's your\nproblem?\n> "
 test('ELIZA menu opens on 2027 and only a submitted AI message calls the server',async t=>{
   const fetch=t.mock.method(globalThis,'fetch',async()=>Response.json({reply:'How so?'}))
   const app=launch('menu')
-  assert.equal(app.view(),'♥ Which Eliza?\n  1) 1966 ELIZA\n  2) 1977 ELIZA\n> 3) 2027 ELIZA++\n\n1-3 or Enter')
+  assert.equal(app.view(),'Which Eliza?\n  1) 1966 ELIZA\n  2) 1977 ELIZA\n> 3) 2027 ELIZA++\n\n1-3 or Enter')
   assert.ok(app.choosing&&!app.paging&&!app.cursor)
   app.type('4')
   assert.ok(app.choosing)
@@ -106,10 +106,22 @@ test('Down Arrow advances locally, keeping full-width words and removing the cue
   await update()
   assert.match(app.view(),/every word ↓$/)
   app.type('ArrowDown')
-  assert.match(app.view(),/matters\nincluding this\n> $/)
+  assert.match(app.view(),/matters including\nthis\n> $/)
   assert.ok(!app.paging)
   assert.doesNotMatch(app.view(),/↓/)
   assert.equal(fetch.mock.callCount(),1)
+})
+
+test('a word displaced by the arrow reflows with the question on the next screen',async t=>{
+  const reply=('x'.repeat(columns)+' ').repeat(5)+'back to them. What do you think makes a program seem smart?'
+  t.mock.method(globalThis,'fetch',async()=>Response.json({reply}))
+  const app=launch()
+  app.enter('hi')
+  await update()
+  assert.match(app.view(),/back to them\. ↓$/)
+  app.type('Enter')
+  assert.match(app.view(),/back to them\.\nWhat do you think\nmakes a program\nseem smart\?\n> $/)
+  assert.ok(app.cursor&&!app.paging)
 })
 
 test('long answers fill six lines and keep a final unbroken token beside the cue',async t=>{

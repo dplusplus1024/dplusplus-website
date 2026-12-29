@@ -70,7 +70,7 @@ export function drawType(display,rows,key,hideCursor=false){
           if(row & (16>>j))shape+='M'+(column*6+j)+' '+(line*10+i/2)+'h1v1h-1Z'
         }
       }
-      if(dots&&line===rows.length-1&&column>=cells.length-2)dots.push(shape)
+      if(dots&&line===rows.length-1&&column>=cells.length-3)dots.push(shape)
       else d+=shape
       if(line===rows.length-1&&column===cells.length-1&&char===key)fresh=shape
     })

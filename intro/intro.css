@@ -84,11 +84,13 @@ body[data-view=home] #outer>footer .footer-social{display:none}
 @media (prefers-reduced-motion:no-preference){
   .dos-cursor{animation:dos-blink 1.04s steps(1) infinite}
   .dos-fresh{animation:dos-type .22s ease-out}
-  .dos-thinking path:nth-child(2){animation:dos-dot-two 1.05s steps(1) infinite}
-  .dos-thinking path:nth-child(3){animation:dos-dot-three 1.05s steps(1) infinite}
+  .dos-thinking path:nth-child(n+2){animation:dos-dot-one 1.4s steps(1) infinite}
+  .dos-thinking path:nth-child(3){animation-name:dos-dot-two}
+  .dos-thinking path:nth-child(4){animation-name:dos-dot-three}
 }
-@keyframes dos-dot-two{0%{opacity:0}33.333%{opacity:1}}
-@keyframes dos-dot-three{0%{opacity:0}66.667%{opacity:1}}
+@keyframes dos-dot-one{0%{opacity:0}25%{opacity:1}}
+@keyframes dos-dot-two{0%{opacity:0}50%{opacity:1}}
+@keyframes dos-dot-three{0%{opacity:0}75%{opacity:1}}
 @keyframes dos-type{from{opacity:1}}
 @keyframes dos-blink{55%{opacity:0}}
 /* Give small screens a full tap target above the last row of keys. */

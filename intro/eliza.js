@@ -30,7 +30,7 @@ export function elizaSession(print,leave,mode='ai'){
   function menu(){
     const editions=['1966 ELIZA','1977 ELIZA','2027 ELIZA++']
     const options=editions.map((name,i)=>(choice===i+1?'> ':'  ')+(i+1)+') '+name)
-    const lines=['♥ Which Eliza?',...options,'','1-3 or Enter']
+    const lines=['Which Eliza?',...options,'','1-3 or Enter']
     print(lines.map(line=>({cells:[...line]})),null,true)
   }
   function choose(key){
@@ -71,7 +71,11 @@ export function elizaSession(print,leave,mode='ai'){
       const space=tail.lastIndexOf(' ')
       const at=space>0?space:width-2
       lines[lines.length-1]=tail.slice(0,at).join('')
-      more.unshift(tail.slice(at).join('').trim())
+      const carry=tail.slice(at).join('').trim()
+      // Reflow a displaced word with the rest of the answer. A split token
+      // must stay separate so we don't insert spaces inside it.
+      if(space>0)more=wrap([carry,...more].join(' '))
+      else more.unshift(carry)
     }
     paper=[...paper,...lines].slice(-height)
     show()
