@@ -37,7 +37,7 @@ locally. On Vercel, `/skip` opens the same page with autoplay off.
 Type `DIR` or `ls` on the homepage to list the apps. Press Ctrl+C to quit any
 running app and return to DOS. At the prompt, Up recalls earlier commands,
 and Down returns to your draft. Exiting DOS clears the 32-entry history.
-Chat messages, raw transaction arguments, QR data and hex dump arguments
+Chat messages, raw transaction arguments and hex dump arguments
 are excluded.
 
 - `RALLY` starts a paddle duel. Move with W and S, the arrow keys, or a
@@ -83,25 +83,20 @@ not enforce a global spending cap.
 ## CRT utilities
 
 Open `/#dos` for the directory or `/#eliza` for the chat. In the directory,
-tap a row or press 1–4 to open an app. Enter or Down advances, Up goes back,
+tap an app or press its number to open it. Enter or Down advances, Up goes back,
 and Escape or Ctrl+C returns to DOS. The shortcuts use literal matches
 and never take commands or transaction data from a URL.
 
-- `MEMPOOL` shows a sample of recent transactions ordered by fee rate.
-  Tap or press Enter to practice packing a block. A tip change animates
-  packing too. This is an illustration, not a record of block membership.
 - `FEES`, `BLOCK 0`, `TX <txid>`, `CONVERT $5`, and `PING` use public
   mempool.space endpoints. FEES uses the precise feed, with rates in ₿/vb
   to three decimal places. CONVERT accepts `₿1`, `1 sat`, or `0.00000001 BTC`
   for the same amount. PING times four HTTPS requests.
   `NSLOOKUP example.org` and `PING dns.google` use Google Public DNS. The chosen
   provider sees the connection and requested public data.
-- `CALC (21+3)*4`, `HEXDUMP Hello`, `QR Hello` and `VER` run locally.
-  `TREE` lists the site. `TREE 03` shows a project and Enter opens it.
+- `CALC (21+3)*4`, `HEXDUMP Hello` and `VER` run locally.
   `TYPE WHITEPAPER.TXT` loads the text from the site. `TYPE 10` jumps
-  to Privacy. This text edition omits diagrams.
-- `TOR` offers to open the Tor Project's connection check in a new tab.
-  It cannot change a browser's network settings or guarantee anonymity.
+  to Privacy. Tap Down to turn one page or hold it to skim. Releasing
+  the key stops on the current page. This text edition omits diagrams.
 - `DECODE` parses raw Bitcoin transaction hex locally. `BROADCAST DEMO`
   rehearses the workflow entirely offline with a fictitious input.
   `BROADCAST` accepts already signed mainnet hex, up to 100 kB. It never

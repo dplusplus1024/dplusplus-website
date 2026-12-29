@@ -28,22 +28,3 @@ test('HEXDUMP keeps case and displays UTF-8, byte offsets and partial rows',()=>
   assert.equal(rows.at(-1),'FFC 78787878 xxxx')
   assert.deepEqual(localTool('hexdump','₿'.repeat(1500)),['Max 4096 bytes'])
 })
-
-test('TREE indexes the current project links by number, name, hash and DOS path',()=>{
-  const entry={hash:'#sample-tool', querySelector:tag=>({
-    textContent:tag==='strong'?'Sample Tool':'Explore a sample.'
-  })}
-  globalThis.document={querySelectorAll:selector=>{
-    assert.equal(selector,'#projects a')
-    return [entry]
-  }}
-  try {
-    assert.equal(localTool('tree').at(-1),'01 Sample Tool')
-    for (const path of ['1','01','SAMPLE TOOL','#sample-tool','C:\\PROJECTS\\sample-tool']) {
-      assert.deepEqual(localTool('tree',path),['Sample Tool','Explore a sample.','#sample-tool'])
-    }
-    assert.equal(localTool('tree','0')[0],'Path not found')
-  } finally {
-    delete globalThis.document
-  }
-})

@@ -9,9 +9,9 @@ const help=['DIR/LS  list apps','CTRL+C  quit app','CLS     clear','EXIT    leav
 const prompt='C:\\>'
 
 // Recall belongs to one open prompt. Store arguments only for ordinary
-// lookups and expressions. QR, raw hex and other payloads stay out of it.
+// lookups and expressions. Raw hex and other payloads stay out of it.
 const histories=new WeakMap()
-const recallArgs=new Set(['block','calc','convert','nslookup','ping','tree','tx','type','whitepaper'])
+const recallArgs=new Set(['block','calc','convert','nslookup','ping','tx','type','whitepaper'])
 function commandLine(rows){
   let first=rows.length-1
   while(first>0&&!rows[first].start)first--
@@ -94,8 +94,23 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
   const display=document.createElementNS(picture.namespaceURI,'g')
   display.classList.add('dos')
   const rows=[]
-  let powerTimer,stopDemo,pad,chat,game,utility
+  let powerTimer,stopDemo,pad,chat,game,utility,scrubTimer
+
+  // A tap advances once. Hold to skim the paper at a consistent speed,
+  // independent of the keyboard's repeat rate. Never queue an extra exit.
+  function stopScrub(){clearTimeout(scrubTimer)}
+  function scrub(){
+    if(!ready()||!utility?.canScrub())return
+    utility.type('ArrowDown')
+    if(utility.canScrub())scrubTimer=setTimeout(scrub,75)
+  }
+  window.addEventListener('keyup',e=>{if(e.key==='ArrowDown')stopScrub()},true)
+  window.addEventListener('blur',stopScrub)
+  window.addEventListener('hashchange',stopScrub)
+  document.addEventListener('visibilitychange',stopScrub)
+
   function stop(){
+    stopScrub()
     utility?.stop()
     utility=null
     game?.stop()
@@ -168,7 +183,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     }
     if(demo?.name){
       display.dataset.demo=demo.name
-      utility=utilitySession(demo,{display,machine,print,ready,quit:returnToPrompt,launch})
+      utility=utilitySession(demo,{display,print,quit:returnToPrompt,launch})
       if(!utility.editing)pad?.blur()
     }else if(demo==='eliza'||demo==='doctor'){
       display.dataset.demo='eliza'
@@ -192,7 +207,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     if(chat||game||stopDemo||!rows.length)return
     const {input:prefix}=commandLine(rows)
     if(prefix===undefined)return
-    if(/^\s*(?:broadcast|decode|qr|hexdump)(?:\.exe)?\s+$/i.test(prefix)){
+    if(/^\s*(?:broadcast|decode|hexdump)(?:\.exe)?\s+$/i.test(prefix)){
       type('Enter')
       utility?.paste?.(text)
       return
@@ -254,6 +269,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
   // prompt it's an ordinary slash. Ctrl/Cmd+K still opens search.
   document.addEventListener('keydown',event=>{
     const {key,target}=event
+    if(!event.repeat)stopScrub()
     if(event.defaultPrevented||event.isComposing||event.metaKey||event.altKey)return
     if(!key||!ready())return
     if(key==='Tab')return game?.pause()
@@ -281,6 +297,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       if(target!==machine&&target!==pad&&target.closest?.('button,a,summary,form'))return
       event.preventDefault()
       if(!event.repeat||key==='Backspace')type(key)
+      if(!event.repeat&&key==='ArrowDown'&&utility?.canScrub())scrubTimer=setTimeout(scrub,340)
       return
     }
     if(target===pad&&key==='Escape')return type(key)

@@ -24,6 +24,12 @@ test('every menu page fits, wraps and dispatches a shortcut',()=>{
   for(const [i,[title,...apps]] of directory.entries()){
     assert.ok(dir.screen[0].includes(title))
     assert.equal(dir.screen.length,6)
+    assert.equal(dir.screen.at(-1),'1-'+apps.length+' RUN   ENTER ↓')
+    for(let key=apps.length+1;key<=4;key++){
+      assert.equal(dir.screen[key],'')
+      dir.type(String(key))
+      assert.deepEqual(dir.launched,[])
+    }
     for(const [n,app] of apps.entries()){
       assert.ok(dir.screen[n+1].includes(app.toUpperCase()))
       assert.ok(!names.has(app))
@@ -34,7 +40,12 @@ test('every menu page fits, wraps and dispatches a shortcut',()=>{
   dir.type('ArrowUp')
   dir.type('1')
   assert.deepEqual(dir.launched,[[directory.at(-1)[1]]])
-  assert.deepEqual(parseUtility('Qr.ExE Hi D++'),{name:'qr',arg:'Hi D++'})
+  assert.deepEqual(parseUtility('HeXdUmP.ExE Hi D++'),{name:'hexdump',arg:'Hi D++'})
+  for(const name of ['mempool','tree','qr','tor']){
+    assert.ok(!names.has(name))
+    assert.equal(parseUtility(name),undefined)
+    assert.equal(parseUtility(name.toUpperCase()+'.EXE demo'),undefined)
+  }
   dir.stop()
 })
 
@@ -61,6 +72,35 @@ test('the plain text reader reaches all 12 sections and respects CRT width',()=>
 
 const sample=inspectHex('demo')
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0))
+
+test('scrubbing is limited to the open whitepaper and stops before exiting it',async t=>{
+  t.mock.method(globalThis,'fetch',async()=>new Response(
+    Array.from({length:13},(_,i)=>'Line '+i).join('\n'),
+    {headers:{'Content-Type':'text/plain'}}
+  ))
+  for(const command of ['whitepaper','type whitepaper.txt']){
+    const app=start(command)
+    assert.equal(app.canScrub(),false)
+    await tick()
+    assert.equal(app.canScrub(),true)
+    app.type('ArrowDown')
+    assert.match(app.screen.at(-1),/^2\/3/)
+    assert.equal(app.canScrub(),true)
+    app.type('ArrowDown')
+    assert.equal(app.canScrub(),false)
+    assert.match(app.screen.at(-1),/^3\/3.*END$/)
+    assert.equal(app.done,false)
+    app.type('ArrowUp')
+    assert.equal(app.canScrub(),true)
+    app.stop()
+    assert.equal(app.canScrub(),false)
+  }
+  for(const command of ['dir','decode demo','broadcast demo','hexdump '+'x'.repeat(60)]){
+    const app=start(command)
+    assert.equal(app.canScrub(),false)
+    app.stop()
+  }
+})
 
 function review(app){
   for(let n=0;n<10&&!app.screen.includes('Type SEND or X');n++)app.type('Enter')

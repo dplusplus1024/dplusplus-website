@@ -92,7 +92,7 @@ test('ls lists the same apps as DIR regardless of case',()=>{
 })
 
 test('unknown commands wrap the DOS error at a word boundary and leave a fresh prompt',()=>{
-  for(const command of ['oops','dplus.exe','stars.exe','unrecognized-command','dplusplus.exe!']){
+  for(const command of ['oops','dplus.exe','stars.exe','mempool.exe','tree','Qr.ExE hello','tor.exe','unrecognized-command','dplusplus.exe!']){
     const rows=[]
     assert.equal(enter(rows,command),undefined)
     assert.deepEqual(lines(rows).slice(-3),['Bad command or','file name',prompt])
@@ -168,9 +168,9 @@ test('history is bounded, local to one prompt and discarded on exit',()=>{
   assert.deepEqual(lines(rows),[prompt])
 })
 
-test('raw transaction, QR and hex arguments are excluded from recall',()=>{
+test('raw transaction and hex arguments are excluded from recall',()=>{
   const rows=[]
-  for(const name of ['BRoadcast','deCode.exe','QR','hexdump']){
+  for(const name of ['BRoadcast','deCode.exe','hexdump']){
     enter(rows,name+' private payload')
     typeCell(rows,'ArrowUp')
     assert.equal(lines(rows).at(-1),prompt+name)

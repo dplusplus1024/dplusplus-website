@@ -74,29 +74,10 @@ function hexDump(text) {
   return lines
 }
 
-function tree(path) {
-  const entries=Array.from(document.querySelectorAll('#projects a'),link=>({
-    hash:link.hash, title:link.querySelector('strong').textContent,
-    description:link.querySelector('span').textContent
-  }))
-  const query=path.toLowerCase().replaceAll('\\','/').replace(/^(?:c:)?\/*/,'')
-    .replace(/^projects\//,'').replace(/^#/,'').replace(/\/$/,'')
-  if (!query || ['projects','index','pow'].includes(query)) {
-    return ['C:\\','|--WHOIS','|--ENTROPY','+--PROJECTS ('+entries.length+')','TREE 03 for info',
-      ...entries.map(({title},i)=>String(i+1).padStart(2,'0')+' '+title)]
-  }
-  if (query==='whois') return ['#whois','Whois D++?']
-  if (query==='entropy') return ['#entropy','Bitcoin school']
-  const item=/^\d+$/.test(query) ? entries[Number(query)-1] :
-    entries.find(e=>e.hash==='#'+query || e.title.toLowerCase()===query)
-  return item ? [item.title,item.description,item.hash] : ['Path not found','Try TREE']
-}
-
 export function localTool(name,arg='') {
   switch (name) {
     case 'calc': return calculate(arg.trim())
     case 'hexdump': return hexDump(arg)
-    case 'tree': return tree(arg.trim())
     case 'ver': return ['D++ DOS 1.0','320x240 CRT','18x6 TEXT MODE','640K of love ♥']
   }
 }

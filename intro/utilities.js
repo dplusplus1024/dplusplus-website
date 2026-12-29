@@ -2,15 +2,13 @@ import {columns, height} from './pixel-type.js'
 import {wrap} from './eliza.js'
 import {localTool} from './local-tools.js'
 import {networkTool} from './net-tools.js'
-import {mempool} from './mempool.js'
-import {drawQR} from './qr.js'
 import {inspectHex, maxHex, broadcast} from './transaction.js'
 
 export const directory=[
   ['PLAY','eliza','hop','rally','dplusplus'],
-  ['BITCOIN','mempool','fees','block','convert'],
-  ['WALLET','tx','decode','broadcast','qr'],
-  ['NETWORK','ping','nslookup','tor','tree'],
+  ['BITCOIN','fees','block','convert'],
+  ['WALLET','tx','decode','broadcast'],
+  ['NETWORK','ping','nslookup'],
   ['LOCAL','calc','hexdump','ver','whitepaper'],
   ['EXTRAS','heart','btc','help','exit']
 ]
@@ -25,7 +23,6 @@ export function parseUtility(input){
 const prompts={
   calc:['CALC.EXE','Try (21+3)*7'],
   hexdump:['HEXDUMP.EXE','Text to UTF-8 hex'],
-  qr:['QR.EXE  / LOCAL','Text or URL?','Max 120 bytes'],
   nslookup:['Google DNS lookup','Public domain?','Try example.org'],
   convert:['CONVERT.EXE','Amount? Try $1','or ₿10000'],
   tx:['mempool.space','Public TX lookup','TXID?'],
@@ -52,14 +49,11 @@ export function pagesFor(lines){
   return pages
 }
 
-export function utilitySession({name,arg}, {display,machine,print,ready,quit,launch}){
-  if(name==='mempool'){
-    const pool=mempool(display,machine,ready,quit)
-    return {...pool,tap:()=>pool.type('Enter'),type:key=>key.toLowerCase()==='x'?quit():pool.type(key)}
-  }
+export function utilitySession({name,arg}, {display,print,quit,launch}){
+  const paper=name==='whitepaper'||name==='type'
   const controller=new AbortController()
   const {signal}=controller
-  let phase, draft='', pages, page=0, tx, destination
+  let phase, draft='', pages, page=0, tx
   const active=()=>!signal.aborted
   const show=(lines,cursor=false)=>{
     if(active())print(lines.map(s=>({cells:[...s]})),null,!cursor)
@@ -70,7 +64,9 @@ export function utilitySession({name,arg}, {display,machine,print,ready,quit,lau
       const file=id==='whitepaper'?'WHITEPAPER.TXT':id.toUpperCase()+(['help','exit'].includes(id)?'':'.EXE')
       return (i+1)+' '+file
     })
-    show(['♥ '+label.padEnd(11)+(page+1)+'/'+directory.length,...entries,'1-4 RUN   ENTER ↓'])
+    // Keep the navigation hint on the bottom row as categories change.
+    while(entries.length<height-2)entries.push('')
+    show(['♥ '+label.padEnd(11)+(page+1)+'/'+directory.length,...entries,'1-'+names.length+' RUN   ENTER ↓'])
   }
   function render(){
     const rows=pages[page]
@@ -114,10 +110,6 @@ export function utilitySession({name,arg}, {display,machine,print,ready,quit,lau
   async function run(value){
     phase='busy'
     if(name==='dir'){phase='menu';return menu()}
-    if(name==='tor'){
-      phase='tor'
-      return show(['TOR / Check only','Use Tor Browser','to route via Tor.','Open Tor Project','connection check?','Y yes    N cancel'])
-    }
     if(name==='decode'||name==='broadcast'){
       try{
         const item=inspectHex(value)
@@ -130,15 +122,7 @@ export function utilitySession({name,arg}, {display,machine,print,ready,quit,lau
       }catch{output(['Invalid raw TX','Use complete hex','up to 100 kB.','Nothing sent.'])}
       return
     }
-    if(name==='qr'){
-      try{
-        drawQR(display,value)
-        phase='qr'
-        machine.setAttribute('aria-description','QR code. Enter or tap to close.')
-      }catch{output(['QR data too long','Max 120 bytes'])}
-      return
-    }
-    if(name==='whitepaper'||name==='type'){
+    if(paper){
       show(['Reading disk...'])
       try{
         const response=await fetch('/whitepaper.txt',{signal})
@@ -148,13 +132,7 @@ export function utilitySession({name,arg}, {display,machine,print,ready,quit,lau
       return
     }
     const local=localTool(name,value)
-    if(local){
-      if(name==='tree'){
-        const hash=local.find(line=>line.startsWith('#'))
-        if(hash){destination=hash;local.push('Enter to open')}
-      }
-      return output(local)
-    }
+    if(local)return output(local)
     show([name.toUpperCase()+'.EXE',name==='nslookup'||value==='dns.google'?'Google DNS':'mempool.space','Connecting...'])
     try{output(await networkTool(name,value,signal))}
     catch{output(['No connection'])}
@@ -193,29 +171,24 @@ export function utilitySession({name,arg}, {display,machine,print,ready,quit,lau
       return ask()
     }
     if(phase==='menu'){
-      if(/^[1-4]$/.test(key))return launch(directory[page][Number(key)])
+      if(/^[1-4]$/.test(key)){
+        const app=directory[page][Number(key)]
+        if(app)launch(app)
+        return
+      }
       if(back||next){
         page=(page+(back?-1:1)+directory.length)%directory.length
         return menu()
       }
     }
-    if(phase==='tor'){
-      if(key.toLowerCase()==='y')window.open('https://check.torproject.org/','_blank','noopener,noreferrer')
-      return quit()
-    }
     if(phase==='reader'){
       // Single-screen results have no previous page. Recall the command
       // right away, just as typing a letter starts the next command.
-      if(key==='ArrowUp'&&pages.length===1&&!tx&&!destination)return launch('',key)
+      if(key==='ArrowUp'&&pages.length===1&&!tx)return launch('',key)
       if(back){page=Math.max(0,page-1);return render()}
       if(next){
         if(page+1<pages.length){page++;return render()}
         if(tx){phase='confirm';return ask()}
-        if(destination){
-          quit()
-          location.hash=destination
-          return
-        }
         return quit()
       }
       if(tx)return key.toLowerCase()==='x'?quit():undefined
@@ -228,15 +201,16 @@ export function utilitySession({name,arg}, {display,machine,print,ready,quit,lau
     if(phase==='menu'){
       const {y}=new DOMPoint(event.clientX,event.clientY).matrixTransform(display.getScreenCTM().inverse())
       const row=Math.floor((y-30)/30)
-      if(row>=1&&row<=4)return type(String(row))
+      if(row>=1&&row<directory[page].length)return type(String(row))
     }
-    if(phase==='reader'||phase==='menu'||phase==='qr')type('Enter')
+    if(phase==='reader'||phase==='menu')type('Enter')
   }
   if(prompts[name]&&!arg.trim()){phase='input';ask()}
   else run(arg)
   return {
     type,tap,paste:append,
-    get editing(){return ['input','confirm','tor'].includes(phase)},
+    canScrub:()=>active()&&paper&&phase==='reader'&&page+1<pages.length,
+    get editing(){return ['input','confirm'].includes(phase)},
     stop(){controller.abort();tx=null;draft='';pages=null}
   }
 }
