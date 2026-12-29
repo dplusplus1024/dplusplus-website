@@ -38,9 +38,9 @@ const early=`<script>
   const root=document.documentElement
   const previews=new Map([['#soft-pop','pop'],['#scan-in','scan']])
   function entrance(){
-    if(location.hash==='#entrances'){
+    if(location.hash==='#entrances'||location.hash==='#greetings'){
       root.hidden=true
-      location.replace('/entrances.html')
+      location.replace(location.hash==='#greetings'?'/greetings.html':'/entrances.html')
       return
     }
     if(previews.has(location.hash)){
@@ -92,6 +92,15 @@ const site=base
   .replace('</body>',()=> '<script>/*! '+license+' */\n'+js.replace(/<\/script/gi,'<\\/script')+'</script></body>')
 
 writeFileSync('dist/index.html',site)
+
+// Give the greeting study the real layout and controls, without loading
+// any study code on ordinary visits or changing the saved entrance.
+const greetings=site
+  .replace(early,()=>'<style>'+read('site/greetings.css')+'</style>')
+  .replace('<div class="object-holder">','<div class="object-holder" data-entrance="pop">')
+  .replace('<div class="crt-set">','<div class="crt-set" data-seated>')
+  .replace('</body>',()=>'<script type="module">'+read('site/greetings.js')+'</script></body>')
+writeFileSync('dist/greetings.html',greetings)
 
 // Keep the motion study separate from the homepage and the 3D player.
 const study=await build({entryPoints:['site/entrances.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020'})

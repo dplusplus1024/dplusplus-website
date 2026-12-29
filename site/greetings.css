@@ -1,0 +1,59 @@
+/* Only the study page carries these controls. Keep the two original blue rows. */
+body[data-view=home] header nav[aria-label=Main],
+body[data-view=home] footer .rail:not(.playback),
+body:not([data-view=home]) :is(.takes,.playback) { display:none }
+.rail .takes { gap:clamp(1.25rem,3.8vw,3.5rem) }
+.takes button { font-weight:700 }
+.takes [aria-pressed=true] { color:var(--beam); text-decoration:underline; text-underline-offset:.28em }
+footer .playback { gap:clamp(.85rem,3.3vw,3rem); font-weight:700 }
+.playback button { display:inline-flex; align-items:center; white-space:nowrap }
+.playback svg { width:1.12em; height:1.12em }
+.playback [aria-pressed]::before {
+  content:""; width:.84em; height:.84em; border:2px solid currentColor;
+}
+.playback [aria-pressed=true]::before {
+  background:var(--beam); box-shadow:inset 0 0 0 2px var(--paper)
+}
+.playback input {
+  flex:1; width:0; min-width:0; height:44px; min-height:0; margin:0; padding:0; border:0;
+  appearance:none; border-radius:0; box-shadow:none; cursor:ew-resize;
+  background:linear-gradient(to right,var(--ultra) var(--progress,0%),#c0c0e2 var(--progress,0%)) center / 100% 4px no-repeat
+}
+.playback input:focus { background-color:transparent }
+.playback input:focus:not(:focus-visible) { outline:none }
+.playback input::-webkit-slider-thumb {
+  appearance:none; width:14px; height:20px; border:2px solid var(--ultra);
+  border-radius:2px; background:var(--beam)
+}
+.playback input::-moz-range-thumb {
+  width:10px; height:16px; border:2px solid var(--ultra); border-radius:2px; background:var(--beam)
+}
+@media(max-width:46rem) {
+  .rail .takes { gap:clamp(.65rem,4vw,1.65rem); font-size:clamp(.72rem,3.46vw,.95rem) }
+}
+@media(max-width:22rem) {
+  .rail .takes { gap:3vw }
+}
+
+@media(max-width:22.5rem) and (max-height:38rem) {
+  footer .rail.playback { min-height:44px }
+  main[data-page=home]:not([hidden]) .spread { gap:.8rem; padding-block:.8rem }
+  [data-page=home] .opening .intro { margin-block:.65rem .8rem }
+}
+
+/* Reserve every line and the computer's footprint even at frame zero. */
+html:not([data-typeset]) [data-page=home] .spread { visibility:hidden }
+[data-page=home] { overflow:clip }
+[data-page=home] .opening { --pivot:0% 70% }
+@media(max-width:46rem) { [data-page=home] .opening { --pivot:50% 70% } }
+[data-page=home] .opening, .opening :is(h1,.intro,.actions) { transform-origin:var(--pivot) }
+[data-page=home] .crt-set.demo {
+  transform-origin:50% 73%;
+  animation:var(--crt-effect) var(--crt-timing) backwards paused
+}
+.opening .glyph { position:relative }
+.opening .caret {
+  position:absolute; top:50%; left:100%; margin-left:.10em; width:.115em; height:.74em;
+  background:var(--beam); box-shadow:0 0 .085em #4af699; transform:translateY(-50%);
+  pointer-events:none; opacity:0
+}

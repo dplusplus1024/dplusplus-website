@@ -18,6 +18,9 @@ locally. On Vercel, `/skip` opens the same page with autoplay off.
   to choose Scan in or Soft pop for this browser. Preview either on its own
   with `/skip#scan-in` or `/skip#soft-pop` without changing the saved choice.
   The full Power On sequence runs as usual.
+- Open `/#greetings` to compare the greeting animations with Soft pop.
+  Use Replay, Half speed or the slider to inspect each entrance.
+  This study leaves the live homepage and browser preferences unchanged.
 - The greeting defaults to plain text. Use `/?highlight=1` or
   `/skip?highlight=1` to preview the green frame on desktop. The choice
   applies only to that URL. The frame styles live in `intro/intro.css`.
