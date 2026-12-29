@@ -110,13 +110,16 @@ test('the homepage loads projects and the non-WebGL recording separately', () =>
   assert.ok(readFileSync('dist/dplus-frames.html','utf8').includes('id="baked-intro"'))
 })
 
-test('the greeting starts unmarked and the footer styles reach each sandbox', () => {
+test('the greeting starts unmarked and shared styles and entrances reach each sandbox', () => {
   const home = readFileSync('dist/index.html','utf8')
   const footer = readFileSync('site/footer.css','utf8').trim()
   assert.ok(home.includes('Hi, I’m D++.'))
   assert.doesNotMatch(home, /<html\b[^>]*\bdata-highlight\b/)
-  assert.ok(home.includes(footer))
+  const entrance = readFileSync('site/entrance.css','utf8').trim()
+  assert.ok(home.includes(footer) && home.includes(entrance))
   for (const file of readdirSync('dist/projects')) {
-    assert.ok(readFileSync('dist/projects/'+file,'utf8').includes(footer), file)
+    const project = readFileSync('dist/projects/'+file,'utf8')
+    assert.ok(project.includes(footer) && project.includes(entrance), file)
+    assert.match(project, /<\/main><script>[^<]*data-greeted[^<]*data-art-ready/, file)
   }
 })

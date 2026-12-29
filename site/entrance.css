@@ -1,0 +1,25 @@
+/* The same artwork entrance in the shell, the picker and each project frame. */
+@keyframes soft-pop{
+  0%{opacity:0;transform:scale(.72)}
+  40%{opacity:1}
+  to{transform:scale(1)}
+}
+@keyframes reveal-greeting{to{opacity:1}}
+.telephone:not([data-art-ready]),body[data-id] .artwork:not([data-art-ready]){visibility:hidden}
+@media screen and (prefers-reduced-motion:no-preference){
+  .loupe-button[data-ready],.telephone[data-art-ready],
+  body[data-id] .artwork[data-art-ready]:not([data-seated]){
+    transform-origin:50% 73%;
+    animation:soft-pop 420ms cubic-bezier(.18,.78,.29,1) backwards
+  }
+  /* Keep the heading focusable on keyboard Skip. Show plain copy if scripting fails. */
+  html[data-entrance]:not([data-boot]) .opening:not([data-greeted]),
+  body[data-id] .panel:not([data-greeted]){
+    opacity:0;animation:reveal-greeting 0s 1.5s forwards
+  }
+  html[data-entrance]:not([data-boot]) :is(.panel,.tools) h1,
+  body[data-id] .panel h1{transform-origin:0% 70%}
+  @media(max-width:46rem){
+    html[data-entrance]:not([data-boot]) .panel h1{transform-origin:50% 70%}
+  }
+}

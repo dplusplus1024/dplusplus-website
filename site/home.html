@@ -406,7 +406,7 @@ main:not([data-page="index"]) .spread { grid-template-columns:45fr 48fr; gap:cla
 [data-page=entropy] h1 em { font-size:1.08em; }
 main:not([data-page="index"]) .intro, .bio p { max-width:34ch; line-height:1.42; letter-spacing:-.02em; text-wrap:pretty; }
 .opening .intro, .school .intro { margin-block:clamp(1.35rem,2.15vw,2.5rem) clamp(1.5rem,2.5vw,2.8rem); }
-[data-page=home] .opening .intro { max-width:32ch; text-wrap:balance; }
+[data-page=home] .opening .intro { max-width:42ch; text-wrap:balance; }
 .opening .actions { gap:1rem clamp(1.5rem,2.3vw,2.85rem); }
 .bio p { margin-top:1.3rem; max-width:42ch; }
 .inline { color:#1816a7; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.17em; }
@@ -510,6 +510,9 @@ button:active .glint { scale:.65; }
 @media (max-width:46rem) and (max-height:44rem) {
   main:not([data-page="index"]) .spread { gap:1.2rem; padding-block:1.45rem 1.65rem; }
   .object-holder { width:min(59vw,29svh); }
+}
+@media (max-width:46rem) and (max-height:48rem) {
+  main[data-page=home] .spread { padding-block:.9rem 1.15rem; row-gap:1.15rem; }
   .opening .intro { margin-block:.85rem 1.05rem; }
 }
 @media (max-width:22.5rem) {
@@ -517,6 +520,13 @@ button:active .glint { scale:.65; }
   .opening .primary { width:100%; }
   .opening .intro,.school .intro { font-size:1rem; }
   .opening .actions { gap:.2rem; }
+}
+@media (min-width:20rem) and (max-width:22.5rem) and (max-height:39rem) {
+  main[data-page=home] .spread { row-gap:.85rem; padding-block:.6rem .8rem; }
+  .opening .intro { margin-block:.72rem .89rem; }
+  .opening .actions { flex-direction:row; gap:.72rem; }
+  .opening .actions .primary { width:auto; flex:none; padding-inline:.64rem; min-height:44px; }
+  .opening .actions :is(.primary,.text-link) { font-size:.8rem; }
 }
 
 .monitor {
@@ -801,7 +811,7 @@ html:has(#network-panel[open]) { overflow:hidden; }
     </div>
     <div class="panel opening">
       <h1 tabindex="-1">Hello <em>world.</em></h1>
-      <p class="intro">Hi, I’m D++. I teach bitcoin through games, interactive tools, and workshops.</p>
+      <p class="intro">Hi, I’m D++. I’m a software engineer and professor of bitcoin. I teach bitcoin through games, interactive tools, and workshops.</p>
       <div class="actions">
         <a class="primary" href="#index">Explore projects <span aria-hidden="true">→</span></a>
         <button id="shuffle" type="button" class="text-link">Surprise me <span aria-hidden="true">→</span></button>

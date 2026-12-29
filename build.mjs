@@ -9,9 +9,10 @@ process.chdir(dirname(fileURLToPath(import.meta.url)))
 const read=f=>readFileSync(f,'utf8')
 // Each sandboxed project needs its own copy of the shared footer styles.
 const footerCSS=read('site/footer.css')
-const withFooter=html=>html.replace('</style>',()=>footerCSS+'</style>')
+const entranceCSS=read('site/entrance.css')
+const withStyles=html=>html.replace('</style>',()=>footerCSS+entranceCSS+'</style>')
 const quickGreeting=await build({entryPoints:['intro/quick-greeting.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020'})
-const base=withFooter(read('site/home.html'))
+const base=withStyles(read('site/home.html'))
   .replace('/* QUICK GREETING */',()=>quickGreeting.outputFiles[0].text)
   .replace('</style>',()=>read('site/whois.css')+'</style>')
   .replace(/\/\* (ROUTER|ARTWORK|WHOIS|SEARCH|TICKER) \*\//g, (_,key) => read('site/'+key.toLowerCase()+'.js'))
@@ -125,11 +126,14 @@ for (const name of readdirSync('site/images')) {
 }
 // Fetch each document as inert text. Inline its artwork for the sandboxed
 // srcdoc, preserving the original document's data-only image policy.
+const projectEntrance=await build({entryPoints:['site/project-entrance.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020'})
 for(const name of readdirSync('site/projects')) {
   if(!name.endsWith('.html'))continue
   const id=name.slice(0,-5)
-  const doc=withFooter(read('site/projects/'+name)).replace('../images/'+id+'.webp', () =>
-    'data:image/webp;base64,'+readFileSync('site/images/'+id+'.webp').toString('base64'))
+  const doc=withStyles(read('site/projects/'+name))
+    .replace('</main>',()=>'</main><script>'+projectEntrance.outputFiles[0].text+'</script>')
+    .replace('../images/'+id+'.webp', () =>
+      'data:image/webp;base64,'+readFileSync('site/images/'+id+'.webp').toString('base64'))
   writeFileSync('dist/projects/'+id+'.txt',doc)
 }
 console.log('Homepage',Buffer.byteLength(site),'bytes')

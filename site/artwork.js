@@ -27,24 +27,26 @@
     }, delays[attempt])
   }, true)
 
-  // The screen, key legends, cord and shadow are separate from the case.
-  // Reveal them together, including on direct DOS links and early skips.
-  const computer = document.querySelector(computerArt)
-  if (computer) {
+  // Reveal each set of overlays only with its own decoded artwork.
+  function revealWhenReady(image, container) {
+    if (!image) return
     async function reveal() {
-      const source = computer.src
-      await computer.decode?.().catch(() => {})
-      if (source === computer.src && computer.complete && computer.naturalWidth) {
-        computer.closest('.crt-set').setAttribute('data-art-ready', '')
+      const source = image.src
+      await image.decode?.().catch(() => {})
+      if (source === image.src && image.complete && image.naturalWidth) {
+        image.closest(container).setAttribute('data-art-ready', '')
       }
     }
-    if (computer.complete && computer.naturalWidth) reveal()
+    if (image.complete && image.naturalWidth) reveal()
     else {
-      computer.addEventListener('load', reveal)
+      image.addEventListener('load', reveal)
       // The preload may already have failed before the error listener ran.
-      if (broken(computer)) retry(computer)
+      if (broken(image)) retry(image)
     }
   }
+
+  revealWhenReady(document.querySelector(computerArt), '.crt-set')
+  revealWhenReady(document.querySelector('.telephone img'), '.telephone')
 
   // A failed image stays complete with zero width across hash navigation.
   // Give it another chance on a fresh visit or after reconnecting.

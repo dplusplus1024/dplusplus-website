@@ -5,12 +5,13 @@ import assert from 'node:assert/strict'
 
 const script = readFileSync(new URL('../site/artwork.js', import.meta.url), 'utf8')
 
-function gallery(computer = null) {
+function gallery(computer = null, telephone = null) {
   const images = [], events = {}, timers = []
   const addEventListener = (type, fn) => { events[type] = fn }
   runInNewContext(script, {
     URL, window: {addEventListener},
-    document: {addEventListener, querySelector: () => computer, querySelectorAll: () => images,
+    document: {addEventListener, querySelector: selector => selector === '.telephone img' ? telephone : computer,
+      querySelectorAll: () => images,
       documentElement: {hasAttribute: () => true}},
     MutationObserver: class { observe() {} },
     setTimeout: fn => timers.push(fn)
@@ -26,14 +27,15 @@ function gallery(computer = null) {
   return {image, events, timers}
 }
 
-function computerArt(complete, naturalWidth) {
+function layeredArt(complete, naturalWidth, container = '.crt-set') {
   const events = {}
   const shell = new Map()
   return {
-    complete, naturalWidth, isConnected:true, src:'https://example.org/images/computer.webp',
+    complete, naturalWidth, isConnected:true,
+    src:'https://example.org/images/'+(container === '.telephone' ? 'telephone' : 'computer')+'.webp',
     events, shell, addEventListener(type, fn) { events[type] = fn },
     closest(selector) {
-      assert.equal(selector, '.crt-set')
+      assert.equal(selector, container)
       return {setAttribute: (name, value) => shell.set(name, value)}
     }
   }
@@ -41,7 +43,7 @@ function computerArt(complete, naturalWidth) {
 
 test('the computer waits for the case to decode, even on a cache hit', async () => {
   for (const cached of [false, true]) {
-    const art = computerArt(cached, cached ? 1254 : 0)
+    const art = layeredArt(cached, cached ? 1254 : 0)
     let finish
     const decoded = new Promise(resolve => { finish = resolve })
     art.decode = () => decoded
@@ -59,8 +61,20 @@ test('the computer waits for the case to decode, even on a cache hit', async () 
   }
 })
 
+test('the telephone can arrive while the computer is still loading', async () => {
+  const computer = layeredArt(false, 0)
+  const phone = layeredArt(false, 0, '.telephone')
+  gallery(computer, phone)
+  assert.equal(phone.shell.size, 0)
+  phone.complete = true
+  phone.naturalWidth = 1254
+  await phone.events.load()
+  assert.ok(phone.shell.has('data-art-ready'))
+  assert.equal(computer.shell.size, 0)
+})
+
 test('an early failed case load can retry without revealing floating overlays', async () => {
-  const art = computerArt(true, 0)
+  const art = layeredArt(true, 0)
   gallery(art)
   assert.match(art.src, /retry=/)
   assert.equal(art.shell.size, 0)

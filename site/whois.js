@@ -313,7 +313,7 @@
     stop()
     btn.toggleAttribute('data-ready',true)
     pending=false
-    play()
+    if(!reduced.matches)play()
   }
 
   new ResizeObserver(()=>{

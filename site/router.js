@@ -76,6 +76,7 @@
       if (page==='index') {
         const saved=history.state?.shelf
         position=positions.get(saved) || (catalog.has(active) && positions.get(lastIndex))
+        projects.toggleAttribute('data-restored',!!position)
         lastIndex=positions.has(saved) ? saved : ++shelfNumber
         history.replaceState({shelf:lastIndex},'')
       } else {
