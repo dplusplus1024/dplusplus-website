@@ -97,6 +97,19 @@ test('the paged directory includes the original apps and accepts their short nam
   assert.equal(enter(rows,'  dplusplus.exe'),'dplusplus')
 })
 
+test('clear and CLS both leave a single fresh prompt and keep command history',()=>{
+  for(const command of ['cls','CLS','clear','CLEAR','cLeAr']){
+    const rows=[]
+    enter(rows,'hello')
+    enter(rows,command)
+    assert.deepEqual(lines(rows),[prompt])
+    typeCell(rows,'ArrowUp')
+    assert.deepEqual(lines(rows),[prompt+command])
+    typeCell(rows,'ArrowUp')
+    assert.deepEqual(lines(rows),[prompt+'hello'])
+  }
+})
+
 test('ls lists the same apps as DIR regardless of case',()=>{
   const directory=[]
   const listing=enter(directory,'DIR')
@@ -122,7 +135,7 @@ test('blank input and built-in commands never report an error',()=>{
     const rows=[]
     enter(rows,command)
     assert.ok(!lines(rows).includes('Bad command or'))
-    if(command==='help')assert.deepEqual(lines(rows).slice(1,-1),['DIR/LS  list apps','CTRL+C  quit app','CLS     clear','EXIT    leave'])
+    if(command==='help')assert.deepEqual(lines(rows).slice(1,-1),['DIR   list apps','CLS   clear screen'])
     assert.equal(lines(rows).at(-1),prompt)
   }
 })

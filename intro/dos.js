@@ -6,7 +6,7 @@ import {games,playGame} from './arcade.js'
 import {parseUtility,utilitySession} from './utilities.js'
 
 const programs=['dplusplus','heart','btc','eliza','doctor',...Object.keys(games)]
-const help=['DIR/LS  list apps','CTRL+C  quit app','CLS     clear','EXIT    leave']
+const help=['DIR   list apps','CLS   clear screen']
 const prompt='C:\\>'
 
 // Recall belongs to one open prompt. Store arguments only for ordinary
@@ -74,7 +74,7 @@ export function typeCell(rows,key){
     const program=command?.replace(/\.exe$/,'')
     const name=program==='d++'?'dplusplus':program==='bitcoin'?'btc':program==='pong'?'rally':program
     const recognized=programs.includes(name)
-    if(command==='cls')rows.length=0
+    if(command==='cls'||command==='clear')rows.length=0
     else if(command==='help')help.forEach(append)
     else if(command==='hello')append('Hello world! ♥')
     else if(command==='whois')append("Hi! I'm D++.")

@@ -32,6 +32,10 @@ test('every menu page fits, wraps and dispatches a shortcut',()=>{
     }
     for(const [n,app] of apps.entries()){
       assert.ok(dir.screen[n+1].includes(app.toUpperCase()))
+      if(app==='whitepaper'){
+        assert.equal(title,'BITCOIN')
+        assert.equal(dir.screen[n+1],(n+1)+' WHITEPAPER.TXT')
+      }
       assert.ok(!names.has(app))
       names.add(app)
     }

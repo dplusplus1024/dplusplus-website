@@ -6,10 +6,10 @@ import {inspectHex, maxHex, broadcast} from './transaction.js'
 
 export const directory=[
   ['PLAY','eliza','hop','rally','dplusplus'],
-  ['BITCOIN','fees','block','convert'],
+  ['BITCOIN','fees','block','convert','whitepaper'],
   ['WALLET','tx','decode','broadcast'],
   ['NETWORK','ping','nslookup'],
-  ['LOCAL','calc','hexdump','ver','whitepaper'],
+  ['LOCAL','calc','hexdump','ver'],
   ['EXTRAS','heart','btc','help','exit']
 ]
 const utilities=new Set(directory.slice(1,5).flatMap(page=>page.slice(1)).concat('dir','type'))
