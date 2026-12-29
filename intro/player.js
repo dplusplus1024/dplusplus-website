@@ -383,6 +383,9 @@ function loop(now){
     frame=requestAnimationFrame(loop);return
   }
   if(stage.hasAttribute('data-start')){
+    // The same image textures the case and keys during assembly. Keep the
+    // chip pulsing while it downloads so the build never outruns its art.
+    if(!art.complete){frame=requestAnimationFrame(loop);return}
     // Pick up the live size rather than snapping back to the small stamp.
     if(enamel&&!useFilm){
       const transform=getComputedStyle(enamel).transform

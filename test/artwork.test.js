@@ -5,12 +5,13 @@ import assert from 'node:assert/strict'
 
 const script = readFileSync(new URL('../site/artwork.js', import.meta.url), 'utf8')
 
-function gallery() {
+function gallery(computer = null) {
   const images = [], events = {}, timers = []
   const addEventListener = (type, fn) => { events[type] = fn }
   runInNewContext(script, {
     URL, window: {addEventListener},
-    document: {addEventListener, querySelectorAll: () => images, documentElement: {hasAttribute: () => true}},
+    document: {addEventListener, querySelector: () => computer, querySelectorAll: () => images,
+      documentElement: {hasAttribute: () => true}},
     MutationObserver: class { observe() {} },
     setTimeout: fn => timers.push(fn)
   })
@@ -24,6 +25,49 @@ function gallery() {
   }
   return {image, events, timers}
 }
+
+function computerArt(complete, naturalWidth) {
+  const events = {}
+  const shell = new Map()
+  return {
+    complete, naturalWidth, isConnected:true, src:'https://example.org/images/computer.webp',
+    events, shell, addEventListener(type, fn) { events[type] = fn },
+    closest(selector) {
+      assert.equal(selector, '.crt-set')
+      return {setAttribute: (name, value) => shell.set(name, value)}
+    }
+  }
+}
+
+test('the computer waits for the case to decode, even on a cache hit', async () => {
+  for (const cached of [false, true]) {
+    const art = computerArt(cached, cached ? 1254 : 0)
+    let finish
+    const decoded = new Promise(resolve => { finish = resolve })
+    art.decode = () => decoded
+    gallery(art)
+    assert.equal(art.shell.size, 0)
+    if (!cached) {
+      art.complete = true
+      art.naturalWidth = 1254
+      art.events.load()
+    }
+    assert.equal(art.shell.size, 0)
+    finish()
+    await new Promise(resolve => setImmediate(resolve))
+    assert.ok(art.shell.has('data-art-ready'))
+  }
+})
+
+test('an early failed case load can retry without revealing floating overlays', async () => {
+  const art = computerArt(true, 0)
+  gallery(art)
+  assert.match(art.src, /retry=/)
+  assert.equal(art.shell.size, 0)
+  art.naturalWidth = 1254
+  await art.events.load()
+  assert.ok(art.shell.has('data-art-ready'))
+})
 
 test('broken artwork gets two fresh requests, then waits for a reconnect or revisit', () => {
   const {image, events, timers} = gallery()

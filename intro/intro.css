@@ -50,6 +50,11 @@ body[data-view=home] #outer>footer .footer-social{display:none}
   #motion-skip:is(:hover,:focus-visible,:active) span{background:var(--ultra);border-color:var(--ultra);color:var(--beam)}
 }
 [data-build-stage]{display:none;position:absolute;inset:0;pointer-events:none;z-index:1;overflow:clip}
+/* Reserve the footprint from first paint. During assembly the canvas
+   supplies its own computer, but the live overlays need the decoded art. */
+.crt-set:not([data-art-ready]):not([data-fit=parts],[data-fit=case]){
+  visibility:hidden;opacity:0
+}
 .desk-shadow{position:absolute;inset:0;visibility:visible;pointer-events:none}
 .desk-shadow canvas{position:absolute;pointer-events:none}
 .desk-shadow + .computer .hardware{filter:none}

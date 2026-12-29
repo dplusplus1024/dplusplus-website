@@ -1,7 +1,8 @@
 // Keep requests on the actual image elements. The preview serves private,
 // uncached assets, so a separate preload could download the same art twice.
 (() => {
-  const selector = '#projects img, #search-results img, .loupe-button img, .telephone img'
+  const computerArt = '.hardware .keepsake'
+  const selector = '#projects img, #search-results img, .loupe-button img, .telephone img, ' + computerArt
   const retries = new WeakMap()
   const delays = [200, 1000]
   let revision = 0
@@ -25,6 +26,25 @@
       if (img.src === failed) retry(img)
     }, delays[attempt])
   }, true)
+
+  // The screen, key legends, cord and shadow are separate from the case.
+  // Reveal them together, including on direct DOS links and early skips.
+  const computer = document.querySelector(computerArt)
+  if (computer) {
+    async function reveal() {
+      const source = computer.src
+      await computer.decode?.().catch(() => {})
+      if (source === computer.src && computer.complete && computer.naturalWidth) {
+        computer.closest('.crt-set').setAttribute('data-art-ready', '')
+      }
+    }
+    if (computer.complete && computer.naturalWidth) reveal()
+    else {
+      computer.addEventListener('load', reveal)
+      // The preload may already have failed before the error listener ran.
+      if (broken(computer)) retry(computer)
+    }
+  }
 
   // A failed image stays complete with zero width across hash navigation.
   // Give it another chance on a fresh visit or after reconnecting.
