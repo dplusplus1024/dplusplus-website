@@ -48,8 +48,8 @@ const early=`<script>
       document.querySelector('.crt-set')?.removeAttribute('data-seated')
     }
   }
-  root.dataset.entrance='scan'
-  try{if(localStorage.getItem('dplusplus.entrance')==='pop')root.dataset.entrance='pop'}catch{}
+  root.dataset.entrance='pop'
+  try{if(localStorage.getItem('dplusplus.entrance')==='scan')root.dataset.entrance='scan'}catch{}
   entrance()
   window.addEventListener('hashchange',entrance)
 }

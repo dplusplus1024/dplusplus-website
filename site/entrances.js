@@ -10,8 +10,8 @@ const ink=keyLegends()
 let selected='all'
 
 function preference(){
-  try{if(localStorage.getItem('dplusplus.entrance')==='pop')return 'pop'}catch{}
-  return 'scan'
+  try{if(localStorage.getItem('dplusplus.entrance')==='scan')return 'scan'}catch{}
+  return 'pop'
 }
 function markChoice(){
   const current=preference()
