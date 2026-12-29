@@ -27,7 +27,7 @@ export function elizaSession(print,leave,mode='ai'){
   let more=[],history=[],draft=[],pending,local,paging=false
   let failed='',retryAt=0
   function show(key){
-    const input=pending&&!draft.length?['ELIZA ...']:[]
+    const input=pending&&!draft.length?['Eliza...']:[]
     if(!paging&&!input.length){
       const cells=['>',' ',...draft]
       while(cells.length>=width)input.push(cells.splice(0,width).join(''))

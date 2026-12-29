@@ -18,6 +18,15 @@ function launch(mode){
 }
 const update=()=>new Promise(done=>setImmediate(done))
 
+test('Eliza... appears only while a reply is pending',async t=>{
+  t.mock.method(globalThis,'fetch',async()=>Response.json({reply:'How so?'}))
+  const app=launch()
+  app.enter('hello')
+  assert.equal(app.view(),'> hello\nEliza...')
+  await update()
+  assert.equal(app.view(),'> hello\nHow so?\n> ')
+})
+
 test('ELIZA wraps on words and can page through a long answer without a second call',async t=>{
   const reply='This is an unusually long test. '+('B'.repeat(50))+' What do you think?'
   assert.ok(wrap(reply).every(line=>[...line].length<=columns))
