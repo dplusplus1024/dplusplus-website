@@ -4,26 +4,76 @@ import {elizaSession,wrap} from '../intro/eliza.js'
 import {columns} from '../intro/pixel-type.js'
 
 function launch(mode){
-  let screen,exit=false
-  const session=elizaSession((rows,key,paging)=>{
-    assert.ok(rows.every(r=>r.cells.length<=columns))
-    assert.equal(rows.at(-1).cells.at(-1)==='↓',paging)
+  let screen,thinking,cursor,exit=false
+  const session=elizaSession((rows,key,hideCursor)=>{
+    assert.ok(rows.length<=6&&rows.every(r=>r.cells.length<=columns))
+    cursor=!hideCursor
+    thinking=!!rows.at(-1).thinking
+    if(thinking||rows.at(-1).cells.at(-1)==='↓')assert.ok(!cursor)
     screen=rows.map(row=>row.cells.join(''))
   },()=>{exit=true},mode)
   function enter(line){
     for(const c of line)session.type(c)
     session.type('Enter')
   }
-  return {...session,get paging(){return session.paging},enter,view:()=>screen.join('\n'),exited:()=>exit}
+  return {type:session.type,stop:session.stop,enter,view:()=>screen.join('\n'),exited:()=>exit,
+    get paging(){return session.paging},get choosing(){return session.choosing},
+    get thinking(){return thinking},get cursor(){return cursor}}
 }
 const update=()=>new Promise(done=>setImmediate(done))
+
+test('ELIZA menu opens on 2027 and only a submitted AI message calls the server',async t=>{
+  const fetch=t.mock.method(globalThis,'fetch',async()=>Response.json({reply:'How so?'}))
+  const app=launch('menu')
+  assert.equal(app.view(),'♥ Which Eliza?\n  1) 1966 ELIZA\n  2) 1977 ELIZA\n> 3) 2027 ELIZA++\n\n1-3 or Enter')
+  assert.ok(app.choosing&&!app.paging&&!app.cursor)
+  app.type('4')
+  assert.ok(app.choosing)
+  app.type('Enter')
+  assert.ok(!app.choosing&&app.cursor)
+  assert.equal(app.view(),launch().view())
+  const direct=launch('menu')
+  direct.type('3')
+  assert.equal(direct.view(),app.view())
+  assert.equal(fetch.mock.callCount(),0)
+  app.enter('hi')
+  await update()
+  assert.equal(fetch.mock.callCount(),1)
+  assert.match(app.view(),/How so\?/)
+})
+
+test('both vintage choices stay local, with number keys, arrow wrap and Escape',t=>{
+  const fetch=t.mock.method(globalThis,'fetch',()=>{throw Error('Unexpected request')})
+  for(const [number,year] of [['1','1966'],['2','1977']]){
+    const app=launch('menu')
+    app.type(number)
+    assert.ok(!app.choosing&&app.cursor)
+    assert.match(app.view(),new RegExp(year+'  LOCAL'))
+    const arrows=launch('menu')
+    arrows.type(number==='1'?'ArrowDown':'ArrowUp')
+    assert.ok(arrows.view().includes('> '+number+')'))
+    arrows.type('Enter')
+    assert.equal(arrows.view(),app.view())
+    app.enter('hello')
+  }
+  const cancel=launch('menu')
+  cancel.type('Escape')
+  assert.ok(cancel.exited())
+  assert.equal(fetch.mock.callCount(),0)
+})
 
 test('Eliza... appears only while a reply is pending',async t=>{
   t.mock.method(globalThis,'fetch',async()=>Response.json({reply:'How so?'}))
   const app=launch()
   app.enter('hello')
   assert.equal(app.view(),'> hello\nEliza...')
+  assert.ok(app.thinking&&!app.cursor)
+  app.type('x')
+  assert.ok(!app.thinking&&app.cursor)
+  app.type('Backspace')
+  assert.ok(app.thinking&&!app.cursor)
   await update()
+  assert.ok(!app.thinking&&app.cursor)
   assert.equal(app.view(),'> hello\nHow so?\n> ')
 })
 

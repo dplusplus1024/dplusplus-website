@@ -1,4 +1,4 @@
-import {columns, height} from './pixel-type.js'
+import {columns, height, rowAt} from './pixel-type.js'
 import {wrap} from './eliza.js'
 import {localTool} from './local-tools.js'
 import {networkTool} from './net-tools.js'
@@ -199,8 +199,7 @@ export function utilitySession({name,arg}, {display,print,quit,launch}){
   }
   function tap(event){
     if(phase==='menu'){
-      const {y}=new DOMPoint(event.clientX,event.clientY).matrixTransform(display.getScreenCTM().inverse())
-      const row=Math.floor((y-30)/30)
+      const row=rowAt(display,event)
       if(row>=1&&row<directory[page].length)return type(String(row))
     }
     if(phase==='reader'||phase==='menu')type('Enter')

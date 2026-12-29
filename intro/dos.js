@@ -1,4 +1,4 @@
-import {columns,height,drawType} from './pixel-type.js'
+import {columns,height,drawType,rowAt} from './pixel-type.js'
 import {runDemo} from './dos-demos.js'
 import {elizaSession} from './eliza.js'
 import {games,playGame} from './arcade.js'
@@ -138,8 +138,8 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       !document.documentElement.matches('[data-boot]:not([data-boot=lit])') && !document.hidden &&
       !document.querySelector('dialog[open]')
   }
-  function print(lines,key,paging=false){
-    drawType(display,lines,key,paging)
+  function print(lines,key,hideCursor=false){
+    drawType(display,lines,key,hideCursor)
     machine.setAttribute('aria-description',lines.map(r=>r.cells.join('')).join('\n'))
   }
   function returnToPrompt(message){
@@ -187,7 +187,8 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       if(!utility.editing)pad?.blur()
     }else if(demo==='eliza'||demo==='doctor'){
       display.dataset.demo='eliza'
-      chat=elizaSession(print,returnToPrompt,demo==='doctor'?'classic':'ai')
+      chat=elizaSession(print,returnToPrompt,demo==='doctor'?'classic':'menu')
+      if(chat.choosing)pad?.blur()
     }else if(demo&&Object.hasOwn(games,demo)){
       pad?.remove()
       pad=null
@@ -220,6 +221,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     if(!rows.length||!ready()||event.defaultPrevented||!event.clipboardData)return
     if(event.target!==pad&&(event.target.isContentEditable||event.target.closest?.('input,textarea,select,[role=textbox]')))return
     if(chat){
+      if(chat.choosing)return event.preventDefault()
       if(event.target===pad)return
       event.preventDefault()
       for(const ch of event.clipboardData.getData('text/plain').replace(/[\r\n]+/g,' ').slice(0,columns*height))chat.type(ch)
@@ -250,7 +252,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       if(e.isComposing||e.currentTarget!==pad)return
       const text=pad.value.replace(marker,'')
       pad.value=marker
-      if(!ready())return
+      if(!ready()||chat?.choosing)return
       if(!chat&&(e.inputType==='insertFromPaste'||text.length>1))return paste(text)
       const keys=e.inputType==='deleteContentBackward'?['Backspace']:[...text.slice(-columns*height)]
       for(const ch of keys){
@@ -301,6 +303,11 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       return
     }
     if(target===pad&&key==='Escape')return type(key)
+    if(chat?.choosing&&(key==='ArrowUp'||key==='ArrowDown')){
+      if(target!==machine&&target!==pad&&target.closest?.('button,a,summary,form'))return
+      event.preventDefault()
+      return type(key)
+    }
     if(key==='ArrowDown'&&chat?.paging){
       event.preventDefault()
       return type(key)
@@ -350,7 +357,15 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     if(!key&&event.detail&&onGlass(event)){
       if(utility){
         utility.tap?.(event)
-        if(touch&&(utility?.editing||chat))touchKeyboard()
+        if(touch&&(utility?.editing||chat&&!chat.choosing))touchKeyboard()
+        return
+      }
+      if(chat?.choosing){
+        const row=rowAt(display,event)
+        if(row>=1&&row<=3){
+          type(String(row))
+          if(touch)touchKeyboard()
+        }
         return
       }
       if(chat?.paging)return type('ArrowDown')
@@ -359,7 +374,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     }
     if(key==='Enter'&&touch){
       type(key)
-      if(rows.length&&!game&&!chat?.paging&&(!utility||utility.editing))touchKeyboard()
+      if(rows.length&&!game&&!chat?.choosing&&!chat?.paging&&(!utility||utility.editing))touchKeyboard()
     }else if(key){
       type(key)
       if(touch&&utility?.editing)touchKeyboard()

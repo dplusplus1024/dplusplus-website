@@ -34,8 +34,14 @@ const svg='http://www.w3.org/2000/svg'
 // Each 6 x 10 cell occupies 15 x 30 units. Center the visible eight
 // rows of pixels, leaving the two blank rows between lines.
 const dx=15,dy=30,left=(320-columns*dx)/2,top=(240-height*dy)/2+3
-export function drawType(display,rows,key,paging=false){
-  const ink=document.createElementNS(svg,'path')
+export function rowAt(display,event){
+  const {y}=new DOMPoint(event.clientX,event.clientY).matrixTransform(display.getScreenCTM().inverse())
+  return Math.floor((y-(240-height*dy)/2)/dy)
+}
+export function drawType(display,rows,key,hideCursor=false){
+  // Keep the screen and its glow in sync without redrawing text on each beat.
+  const dots=rows.at(-1)?.thinking?[]:null
+  const ink=document.createElementNS(svg,dots?'g':'path')
   ink.setAttribute('transform','translate('+left+' '+top+') scale(2.5 3)')
   display.replaceChildren(ink)
   let d='',fresh=''
@@ -64,12 +70,20 @@ export function drawType(display,rows,key,paging=false){
           if(row & (16>>j))shape+='M'+(column*6+j)+' '+(line*10+i/2)+'h1v1h-1Z'
         }
       }
-      d+=shape
+      if(dots&&line===rows.length-1&&column>=cells.length-2)dots.push(shape)
+      else d+=shape
       if(line===rows.length-1&&column===cells.length-1&&char===key)fresh=shape
     })
   })
   // Only blur the halo. Keep the actual pixels sharp at small sizes.
-  ink.setAttribute('d',d)
+  if(dots){
+    ink.classList.add('dos-thinking')
+    for(const shape of [d,...dots]){
+      const path=document.createElementNS(svg,'path')
+      path.setAttribute('d',shape)
+      ink.append(path)
+    }
+  }else ink.setAttribute('d',d)
   ink.id='dos-letters'
   const halo=document.createElementNS(svg,'use')
   halo.setAttribute('href','#dos-letters')
@@ -82,7 +96,7 @@ export function drawType(display,rows,key,paging=false){
     flash.classList.add('dos-fresh')
     display.append(flash)
   }
-  if(paging)return
+  if(hideCursor)return
   const cursor=document.createElementNS(svg,'rect')
   cursor.classList.add('dos-cursor')
   cursor.setAttribute('x',left+dx*rows.at(-1).cells.length)

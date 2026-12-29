@@ -26,8 +26,28 @@ export function elizaSession(print,leave,mode='ai'){
   let paper=['AI via OpenAI   ♥','CLASSIC = local',...wrap("Hi! I'm Eliza. What's your problem?")]
   let more=[],history=[],draft=[],pending,local,paging=false
   let failed='',retryAt=0
+  let choice=mode==='menu'?3:0
+  function menu(){
+    const editions=['1966 ELIZA','1977 ELIZA','2027 ELIZA++']
+    const options=editions.map((name,i)=>(choice===i+1?'> ':'  ')+(i+1)+') '+name)
+    const lines=['♥ Which Eliza?',...options,'','1-3 or Enter']
+    print(lines.map(line=>({cells:[...line]})),null,true)
+  }
+  function choose(key){
+    if(key==='Backspace')return leave()
+    if(key==='ArrowUp'||key==='ArrowDown'){
+      choice=(choice+(key==='ArrowUp'?1:0))%3+1
+      return menu()
+    }
+    if(key!=='Enter'&&!/^[1-3]$/.test(key))return
+    const edition=key==='Enter'?choice:Number(key)
+    choice=0
+    if(edition===3)return show()
+    startLocal(edition===1?'classic':'basic')
+  }
   function show(key){
-    const input=pending&&!draft.length?['Eliza...']:[]
+    const thinking=!!pending&&!draft.length
+    const input=thinking?['Eliza...']:[]
     if(!paging&&!input.length){
       const cells=['>',' ',...draft]
       while(cells.length>=width)input.push(cells.splice(0,width).join(''))
@@ -35,7 +55,8 @@ export function elizaSession(print,leave,mode='ai'){
     }
     const rows=[...paper,...input].slice(-height).map(line=>({cells:[...line]}))
     if(paging)rows.at(-1).cells.push(' ','↓')
-    print(rows,key,paging)
+    if(thinking)rows.at(-1).thinking=true
+    print(rows,key,paging||thinking)
   }
   function page(){
     // A draft typed during the request can take several rows. If it would
@@ -127,6 +148,7 @@ export function elizaSession(print,leave,mode='ai'){
   }
   function type(key){
     if(key==='Escape')return leave()
+    if(choice)return choose(key)
     if(paging){
       if(key==='Enter'||key==='ArrowDown'||key===' ')return page()
       paging=false
@@ -155,9 +177,10 @@ export function elizaSession(print,leave,mode='ai'){
     }else if(draft.length<160)draft.push(key)
     show(key)
   }
-  if(mode==='classic')startLocal(mode)
+  if(choice)menu()
+  else if(mode==='classic')startLocal(mode)
   else show()
-  return {type,get paging(){return paging},stop(){
+  return {type,get choosing(){return choice!==0},get paging(){return paging},stop(){
     paging=false
     pending?.abort()
     pending=null
