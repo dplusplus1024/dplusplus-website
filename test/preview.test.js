@@ -57,6 +57,15 @@ test('a share link opens a clean URL and grants access only while that link is v
   for (const path of ['/', '/?password=' + key, '/?share=' + key, '/?share=', url + '&share=other', '/images/computer.webp?share=' + link]) {
     assert.equal((await request(path)).status, 401)
   }
+  const command = await request(url + '&cmd=eliza.exe&other=discard')
+  assert.equal(command.status, 303)
+  assert.equal(command.headers.get('location'), '/?cmd=eliza.exe')
+  const form = await request('/skip?cmd=calc+1%2B2&other=discard', {
+    method:'POST', body:new URLSearchParams({ password:key })
+  })
+  assert.equal(form.headers.get('location'), '/skip?cmd=calc%201%2B2')
+  assert.equal((await request(url + '&cmd=hello&cmd=dir')).headers.get('location'), '/')
+  assert.equal((await request('/?cmd=eliza')).status, 401)
   const shared = await request(url + '#whois')
   assert.equal(shared.status, 303)
   assert.equal(shared.headers.get('location'), '/')
@@ -71,6 +80,9 @@ test('a share link opens a clean URL and grants access only while that link is v
   assert.equal((await request(asset, {headers})).headers.get('x-middleware-next'), '1')
   assert.equal((await request('/skip' + url.slice(1))).headers.get('location'), '/skip')
   const owner = {cookie: (await login(key)).headers.get('set-cookie').split(';')[0]}
+  const game = await request(url + '&cmd=hop', {headers:owner})
+  assert.equal(game.headers.get('location'), '/?cmd=hop')
+  assert.ok(!game.headers.has('set-cookie'))
   const revisit = await request(url, {headers:owner})
   assert.equal(revisit.status, 303)
   assert.ok(!revisit.headers.has('set-cookie'))

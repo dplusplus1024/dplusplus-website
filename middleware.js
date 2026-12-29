@@ -1,5 +1,6 @@
 import { next } from '@vercel/functions'
 import { eliza } from './server/eliza.js'
+import { linkedCommand } from './intro/command-link.js'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 
 export const config = { runtime: 'nodejs' }
@@ -43,9 +44,11 @@ function validSession(request, key, now, share) {
   return equal(match[2], sign(key, 'session:' + match[1])) || (share && equal(token, share.session))
 }
 
-function enter(path, token, maxAge) {
-  // Omit the query and let the browser carry its original fragment (e.g. #whois).
-  const location = ['/skip', '/skip.html'].includes(path) ? '/skip' : '/'
+function enter(url, token, maxAge) {
+  // Drop credentials and unrelated parameters. The browser carries the fragment.
+  const path = ['/skip', '/skip.html'].includes(url.pathname) ? '/skip' : '/'
+  const command = linkedCommand(url.searchParams)
+  const location = command ? path + '?cmd=' + encodeURIComponent(command) : path
   const response = new Response(null, { status: 303, headers: { ...headers, Location: location } })
   if (token) {
     response.headers.set('Set-Cookie', cookie + '=' + token + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + maxAge)
@@ -101,16 +104,16 @@ export default async function middleware(request) {
 
     const expires = now + lifetime
     const token = expires + '.' + sign(key, 'session:' + expires)
-    return enter(url.pathname, token, lifetime)
+    return enter(url, token, lifetime)
   }
 
   if (request.method === 'GET' && ['/', '/skip', '/skip.html'].includes(url.pathname) && url.searchParams.has('share')) {
-    if (signedIn) return enter(url.pathname)
+    if (signedIn) return enter(url)
     const links = url.searchParams.getAll('share')
     if (!share || links.length !== 1 || !/^[A-Za-z0-9_-]{43}$/.test(links[0])) return login()
     const digest = createHash('sha256').update(links[0]).digest('hex')
     if (!equal(digest, share.digest)) return login()
-    return enter(url.pathname, share.session, share.maxAge)
+    return enter(url, share.session, share.maxAge)
   }
   return signedIn ? next() : login()
 }

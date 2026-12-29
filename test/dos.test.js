@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {typeCell} from '../intro/dos.js'
+import {linkedCommand} from '../intro/command-link.js'
 import {directory} from '../intro/utilities.js'
 
 const prompt='C:\\>'
@@ -12,6 +13,21 @@ function enter(rows,command){
   type(rows,command)
   return typeCell(rows,'Enter')
 }
+
+test('command links run a single DOS line and handle spaces, plus signs and aliases',()=>{
+  const cmd=query=>linkedCommand(new URLSearchParams(query))
+  for(const [query,app] of [['ELIZA.EXE','eliza'],['pong','rally'],['hop','hop'],['d++','dplusplus'],['D%2B%2B','dplusplus']]){
+    assert.equal(enter([],cmd('?cmd='+query)),app)
+  }
+  assert.deepEqual(enter([],cmd('cmd=whitepaper+3')),{name:'whitepaper',arg:'3'})
+  assert.deepEqual(enter([],cmd('cmd=calc%201%2B2')),{name:'calc',arg:'1+2'})
+  assert.equal(cmd('cmd=broadcast+demo'),'broadcast demo')
+  assert.equal(cmd('cmd=decode.exe+deadbeef'),'decode.exe')
+  assert.equal(cmd('cmd=BROADCAST+0011'),'BROADCAST')
+  for(const query of ['','cmd=','cmd=ls&cmd=dir','cmd=hop%0Ahello','cmd=calc%201%0D2','cmd=eliza%00','cmd=dir;help','cmd='+'a'.repeat(105)]){
+    assert.equal(cmd(query),'')
+  }
+})
 
 test('the first character appears immediately and Backspace stops at the prompt',()=>{
   const rows=[]

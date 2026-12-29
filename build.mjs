@@ -36,6 +36,7 @@ const early=`<script>
 document.documentElement.toggleAttribute('data-highlight',new URLSearchParams(location.search).get('highlight')==='1')
 if (!/[/]skip([.]html)?[/]?$/i.test(location.pathname) &&
     !new URLSearchParams(location.search).has('skip') &&
+    !new URLSearchParams(location.search).get('cmd')?.trim() &&
     (!location.hash||location.hash==='#home')) {
   document.documentElement.dataset.boot='loading'
   document.documentElement.dataset.arrival=''

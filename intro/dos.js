@@ -1,5 +1,6 @@
 import {columns,height,drawType,rowAt} from './pixel-type.js'
 import {runDemo} from './dos-demos.js'
+import {linkedCommand} from './command-link.js'
 import {elizaSession} from './eliza.js'
 import {games,playGame} from './arcade.js'
 import {parseUtility,utilitySession} from './utilities.js'
@@ -394,7 +395,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
   // The CRT belongs to this document. Keep its RAM across focus changes,
   // site views and Back/Forward restores. No transcript goes into storage.
   window.addEventListener('pagehide',event=>{if(!event.persisted)close()})
-  // Only allow fixed shortcuts. Back must not interrupt a program or draft.
+  // Back must not interrupt a program or draft.
   function shortcut(){
     if(utility||game||chat||stopDemo||machine.dataset.power==='off')return
     if(rows.length&&rows.at(-1).cells.join('')!==prompt)return
@@ -403,6 +404,9 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     if(location.hash==='#doctor')launch('doctor')
   }
   window.addEventListener('hashchange',shortcut)
-  shortcut()
+  // Only run a query on arrival. Navigating back to Home keeps the session.
+  const initial=(!location.hash||location.hash==='#home')&&linkedCommand(new URLSearchParams(location.search))
+  if(initial)launch(initial)
+  else shortcut()
   return close
 }
