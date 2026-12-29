@@ -10,7 +10,9 @@ const read=f=>readFileSync(f,'utf8')
 // Each sandboxed project needs its own copy of the shared footer styles.
 const footerCSS=read('site/footer.css')
 const withFooter=html=>html.replace('</style>',()=>footerCSS+'</style>')
+const quickGreeting=await build({entryPoints:['intro/quick-greeting.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020'})
 const base=withFooter(read('site/home.html'))
+  .replace('/* QUICK GREETING */',()=>quickGreeting.outputFiles[0].text)
   .replace('</style>',()=>read('site/whois.css')+'</style>')
   .replace(/\/\* (ROUTER|ARTWORK|WHOIS|SEARCH|TICKER) \*\//g, (_,key) => read('site/'+key.toLowerCase()+'.js'))
 const bundle=await build({entryPoints:['intro/player.js'],bundle:true,minify:true,write:false,metafile:true,format:'iife',target:'es2020',legalComments:'inline'})
@@ -46,6 +48,7 @@ const early=`<script>
     if(previews.has(location.hash)){
       root.dataset.entrance=previews.get(location.hash)
       document.querySelector('.crt-set')?.removeAttribute('data-seated')
+      document.querySelector('.opening')?.removeAttribute('data-greeted')
     }
   }
   root.dataset.entrance='pop'
