@@ -95,11 +95,12 @@ writeFileSync('dist/index.html',site)
 
 // Give the greeting study the real layout and controls, without loading
 // any study code on ordinary visits or changing the saved entrance.
+const greetingStudy=await build({entryPoints:['site/greetings.js'],bundle:true,minify:true,write:false,format:'esm',target:'es2020'})
 const greetings=site
   .replace(early,()=>'<style>'+read('site/greetings.css')+'</style>')
   .replace('<div class="object-holder">','<div class="object-holder" data-entrance="pop">')
   .replace('<div class="crt-set">','<div class="crt-set" data-seated>')
-  .replace('</body>',()=>'<script type="module">'+read('site/greetings.js')+'</script></body>')
+  .replace('</body>',()=>'<script type="module">'+greetingStudy.outputFiles[0].text+'</script></body>')
 writeFileSync('dist/greetings.html',greetings)
 
 // Keep the motion study separate from the homepage and the 3D player.

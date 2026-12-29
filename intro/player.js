@@ -3,6 +3,7 @@ import {production,prepare,ease,ramp,groundWeight} from './motion.js'
 import {baked} from './baked.js'
 import {pressControls} from './press.js'
 import {installPrompt} from './dos.js'
+import {greetingMotion} from './greeting.js'
 import {deskShadow} from './desk-shadow.js'
 import {beats,mixes,gestures,stops,firstCut} from './score.js'
 
@@ -260,10 +261,39 @@ function resumeScreen(){
     if(a.playState==='paused')a.play()
   }
 }
+// Sync to the decoded computer, including early skips. Cascade continues
+// after the computer settles. Never hide the greeting again for late artwork.
+const greetingTracks=new Set()
+function cancelGreeting(){
+  for(const track of greetingTracks)track.cancel()
+  greetingTracks.clear()
+}
+function startGreeting(entrance){
+  if(reduced.matches||doc.hasAttribute('data-boot')||opening.hasAttribute('data-greeted'))return
+  opening.setAttribute('data-greeted','')
+  cancelGreeting()
+  greetingMotion(opening,track=>{
+    if(entrance?.startTime!=null)track.startTime=entrance.startTime
+    greetingTracks.add(track)
+    track.onfinish=()=>greetingTracks.delete(track)
+  }).cascade()
+}
+shell.addEventListener('animationstart',event=>{
+  if(event.target!==shell||event.pseudoElement||!['scan-in','soft-pop'].includes(event.animationName))return
+  startGreeting(shell.getAnimations().find(a=>a.animationName===event.animationName))
+})
+opening.addEventListener('animationstart',event=>{
+  if(event.target===opening&&event.animationName==='reveal-greeting')startGreeting()
+})
+reduced.addEventListener('change',cancelGreeting)
+
 // Don't replay the entrance on a trip back from Projects or after assembly.
 shell.addEventListener('animationend',event=>{
   if(event.target!==shell||event.pseudoElement)return
-  if(event.animationName==='scan-in'||event.animationName==='soft-pop')shell.setAttribute('data-seated','')
+  if(event.animationName==='scan-in'||event.animationName==='soft-pop'){
+    shell.setAttribute('data-seated','')
+    opening.removeAttribute('data-greeted')
+  }
 })
 function finish(){
   stop()
@@ -429,6 +459,8 @@ function enter(){
   active=true
   stage.toggleAttribute('data-start',take==='macro'&&!scene)
   doc.dataset.boot='building'
+  cancelGreeting()
+  opening.removeAttribute('data-greeted')
   shell.removeAttribute('data-seated')
   cable.style.strokeDasharray=length+' '+length
   lastCable=-1

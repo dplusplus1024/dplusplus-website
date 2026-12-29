@@ -1,3 +1,5 @@
+import {greetingMotion} from '../intro/greeting.js'
+
 // Keep the real homepage, including the keyboard, ticker and navigation.
 const root=document.documentElement
 const home=document.querySelector('[data-page=home]')
@@ -24,29 +26,11 @@ playback.innerHTML=`
   </button>`
 document.querySelector('#outer > footer').append(playback)
 const [slow,seek,replay]=playback.children
-const ease='cubic-bezier(.18,.78,.29,1)'
 let current='Cascade', tracks=[], frame, ready=false, splitTitle
-const settled={opacity:1,transform:'none'}
-
-function animate(target,frames,delay,duration,easing=ease,fill='backwards'){
-  const track=target.animate(frames,{delay,duration,easing,fill})
+const {animate,pop,lift,follow,cascade}=greetingMotion(panel,track=>{
   track.pause()
   tracks.push(track)
-}
-function pop(element,delay,duration,scale){
-  animate(element,[
-    {opacity:0,transform:'scale('+scale+')'},
-    {opacity:1,offset:.4},settled
-  ],delay,duration)
-}
-function lift(element,delay,distance){
-  animate(element,[{opacity:0,transform:'translateY('+distance+'px)'},settled],delay,320)
-}
-function follow(delay){
-  lift(copy,delay,12)
-  pop(actions.querySelector('.primary'),delay+85,320,.86)
-  lift(actions.querySelector('#shuffle'),delay+155,8)
-}
+})
 
 // Preserve the heading's original inline boxes, typography and word break.
 function letters(){
@@ -72,10 +56,7 @@ const versions={
   Sync(){
     pop(panel,0,420,.78)
   },
-  Cascade(){
-    pop(title,75,400,.78)
-    follow(190)
-  },
+  Cascade:cascade,
   Wave(){
     letters().forEach((glyph,i)=>{
       animate(glyph,[{opacity:0,top:'.29em'},{opacity:1,top:'0em'}],
