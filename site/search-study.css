@@ -1,0 +1,70 @@
+/* The real search window sits above a playback rail in this study only. */
+#project-search {
+  --space-above:min(10svh,6rem);
+  --rail:calc(4rem + env(safe-area-inset-bottom));
+  --available:var(--study-height,100dvh);
+  overflow:visible;
+  max-height:min(36rem,78svh,var(--available) - var(--space-above) - var(--rail) - 1rem)
+}
+.search-sheet {
+  display:flex;flex-direction:column;overflow:hidden;position:relative;
+  max-height:inherit;min-height:0;flex:none
+}
+.search-sheet .scan-line {
+  pointer-events:none;position:absolute;left:0;right:0;top:0;height:2px;
+  opacity:0;background:white;box-shadow:0 0 4px #fff,0 0 11px 3px #6affe8
+}
+.search-study {
+  position:fixed;inset:calc(var(--search-top,0px) + var(--available) - var(--rail)) 0 auto;
+  height:var(--rail);padding-bottom:env(safe-area-inset-bottom);background:var(--paper);
+  display:grid;align-items:center;color:var(--ultra);border-top:1px solid var(--hair);
+  font:700 clamp(.86rem,1.2vw,1rem)/1.2 var(--mono)
+}
+.search-study .rail {gap:clamp(1.5rem,5vw,6rem)}
+.search-study :is(.options,.playback,button){display:flex;align-items:center}
+.search-study .options {gap:clamp(1rem,2.7vw,3.8rem)}
+.search-study .playback {flex:1;gap:clamp(1rem,2vw,2rem)}
+.search-study button {white-space:nowrap;justify-content:center}
+.search-study button:focus-visible {outline-offset:-2px}
+.search-study .options button {transition:none}
+.search-study .options [aria-pressed=true] {
+  background:var(--ultra);color:var(--beam);box-shadow:.45rem 0 var(--ultra),-.45rem 0 var(--ultra)
+}
+.search-study .playback svg {width:1.1em;height:1.1em}
+.search-study .playback [aria-pressed]::before {
+  content:"";width:.84em;height:.84em;border:2px solid currentColor
+}
+.search-study .playback [aria-pressed=true]::before {
+  background:var(--beam);box-shadow:inset 0 0 0 2px var(--paper)
+}
+.search-study input {
+  appearance:none;flex:1;width:0;min-width:0;height:44px;min-height:0;margin:0;border:0;
+  padding:0;box-shadow:none;cursor:ew-resize;border-radius:0;
+  background:linear-gradient(to right,var(--ultra) var(--progress,0%),#c0c0e2 var(--progress,0%)) center / 100% 4px no-repeat
+}
+.search-study input:focus {background-color:transparent}
+.search-study input:focus:not(:focus-visible){outline:none}
+.search-study input::-webkit-slider-thumb {
+  appearance:none;width:14px;height:20px;border:2px solid var(--ultra);
+  background:var(--beam);border-radius:2px
+}
+.search-study input::-moz-range-thumb {
+  width:10px;height:16px;border:2px solid var(--ultra);background:var(--beam);border-radius:2px
+}
+@media(max-width:48rem){
+  #project-search {--rail:calc(6.15rem + env(safe-area-inset-bottom))}
+  .search-study .rail {flex-direction:column;gap:0;padding-inline:1rem}
+  .search-study :is(.options,.playback) {width:100%;gap:.75rem;justify-content:space-between}
+  .search-study .options {padding-inline:.45rem}
+}
+@media(max-width:34rem),(max-height:32rem){
+  #project-search {--space-above:.875rem;max-height:min(32rem,80svh,var(--available) - var(--space-above) - var(--rail) - .75rem)}
+}
+@media(max-width:22rem){
+  .search-study {font-size:.78rem}
+  .search-study .rail {padding-inline:.75rem}
+}
+@media(prefers-reduced-motion:no-preference){
+  #project-search[open]::backdrop {animation:study-dim .2s ease-out}
+}
+@keyframes study-dim {from{background:transparent}}

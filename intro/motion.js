@@ -146,7 +146,7 @@ export function production(canvas){
 }
 // During a normal page load, yield between the expensive batches. The
 // compositor keeps the little heart moving and Skip stays available.
-export function* prepare(canvas){
+export function* prepare(canvas,live=false){
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance',premultipliedAlpha:true})
   if(!gl)throw Error('WebGL 2 is unavailable')
   // The primary preview reuses this canvas after disposing its renderer.
@@ -168,8 +168,22 @@ export function* prepare(canvas){
     yield
     desk=crystal(model,kit,molds,caseParts)
     yield
-    batch(model)
+    // Queue shaders while we still have geometry work for the CPU. The
+    // synchronous renderer (offline frames and scrubber) skips this path.
+    const parallel=live&&renderer.extensions.has('KHR_parallel_shader_compile')
+    if(parallel){
+      renderer.compile(scene,camera)
+      yield
+    }
+    yield* batch(model)
     yield
+    if(parallel){
+      // Check once per refresh. A lost context or unsupported readiness
+      // check must never leave the player waiting indefinitely.
+      const limit=performance.now()+1500
+      while(performance.now()<limit && !gl.isContextLost() &&
+            renderer.info.programs.some(p=>p.isReady?.()===false))yield 'compiling'
+    }
     complete=true
   }finally{
     if(!complete){dispose();molds?.dispose()}

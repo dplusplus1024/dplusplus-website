@@ -40,14 +40,18 @@ const early=`<script>
 {
   const root=document.documentElement
   const previews=new Map([['#soft-pop','pop'],['#scan-in','scan']])
+  const studies=new Map([['#entrances','/entrances.html'],['#greetings','/greetings.html'],['#search-study','/search-study.html']])
   function entrance(){
-    if(location.hash==='#entrances'||location.hash==='#greetings'){
+    if(studies.has(location.hash)){
       root.hidden=true
-      location.replace(location.hash==='#greetings'?'/greetings.html':'/entrances.html')
+      location.replace(studies.get(location.hash))
       return
     }
-    if(previews.has(location.hash)){
-      root.dataset.entrance=previews.get(location.hash)
+    const preview=previews.get(location.hash)
+    if(preview)root.dataset.entrance=preview
+    // Both the site logo and the sandboxed project logos navigate to #home.
+    // Reset before routing reveals Home, keeping the current entrance choice.
+    if(preview||location.hash==='#home'){
       document.querySelector('.crt-set')?.removeAttribute('data-seated')
       document.querySelector('.opening')?.removeAttribute('data-greeted')
     }
@@ -106,6 +110,13 @@ const greetings=site
   .replace('<div class="crt-set">','<div class="crt-set" data-seated>')
   .replace('</body>',()=>'<script type="module">'+greetingStudy.outputFiles[0].text+'</script></body>')
 writeFileSync('dist/greetings.html',greetings)
+
+// Keep the motion auditions and playback controls off the regular site.
+const searchStudy=site
+  .replace('<title>D++</title>','<title>Search entrances · D++</title>')
+  .replace(early,()=>'<style>'+read('site/search-study.css')+'</style><script>document.documentElement.dataset.entrance="pop";document.documentElement.dataset.searchStudy=""</script>')
+  .replace('</body>',()=>'<script>'+read('site/search-study.js')+'</script></body>')
+writeFileSync('dist/search-study.html',searchStudy)
 
 // Keep the motion study separate from the homepage and the 3D player.
 const study=await build({entryPoints:['site/entrances.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020'})

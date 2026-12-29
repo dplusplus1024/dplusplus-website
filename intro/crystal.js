@@ -100,7 +100,9 @@ export function crystal(model,k,m,base){
   panel(glass,face,{at:136,depth:9,finish:'screen',radius:1.7,order:6})
   box(rear,k.opal(0x867fc3,.52,.56),0,204,-133,294,126,7,3.3)
   box(rear,acrylic,-144,188,-60,5,160,148,2)
-  panel(rear,'M 1033 239 L 1168 139 L 1173 455 Q 1172 467 1163 476 L 1033 602 Z',
+  // The foot below the vents travels with the rear shell. Its lower
+  // edge shares the lid's cutout in mold.js (atlas x + y = 1683).
+  panel(rear,'M 1033 239 L 1168 139 L 1173 455 Q 1172 467 1163 476 L 1086 551 L 1086 597 L 1033 650 Z',
     {plane:'right',at:151,depth:6,order:5})
   panel(rear,'M 1027 120 L 1149 129 Q 1170 130 1170 145 L 1042 276 L 1027 263 Z',
     {plane:'top',at:270,depth:6,zone:3,order:6})

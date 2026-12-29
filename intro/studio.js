@@ -190,9 +190,11 @@ export function studio(renderer){
 
 // Bake each rigid part into a small number of draw calls. Keep every hinge,
 // sheet, lever and latch that needs to move in its own coordinate system.
-export function batch(root){
-  function visit(base){
-    base.updateWorldMatrix(true,true)
+export function* batch(root){
+  // Only static meshes move into buckets. The hinges and their descendants
+  // keep their world matrices, so a single traversal is enough.
+  root.updateWorldMatrix(true,true)
+  function* visit(base){
     const inv=base.matrixWorld.clone().invert(),buckets=new Map(),moving=[]
     function collect(node) {
       if(node!==base && node.userData.moves){moving.push(node);return}
@@ -206,20 +208,23 @@ export function batch(root){
     for(const [m,set] of buckets){
       if(set.length<2)continue
       const indexed=set.every(o=>o.geometry.index)
-      const solids=set.map(o=>{
+      const solids=[]
+      for(const o of set){
         const g=!indexed&&o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
         g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld))
         o.removeFromParent()
-        return g
-      })
+        solids.push(g)
+        if(solids.length%48===0)yield
+      }
       const shape=mergeGeometries(solids,false)
       shape.computeBoundingSphere()
       const merged=new T.Mesh(shape,m)
       merged.castShadow=!m.isMeshBasicMaterial;merged.receiveShadow=true
       base.add(merged)
       for(const g of solids)g.dispose()
+      yield
     }
-    for(const item of moving)if(!item.isMesh)visit(item)
+    for(const item of moving)if(!item.isMesh)yield* visit(item)
   }
-  visit(root)
+  yield* visit(root)
 }

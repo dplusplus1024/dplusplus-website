@@ -135,7 +135,8 @@ export function tube(parent,k) {
   box(parent,ic,113,115,-68,38,51,42,3)
   cyl(parent,berry,113,138,-68,15,33,24)
   cyl(parent,ic,113,155,-68,12,6)
-  for (const z of [-59,-76]) {
+  // Leave clearance at the foot of the rear shell as it seats.
+  for (const z of [-55,-68]) {
     cyl(parent,indigo,134,118,z,6,8).rotation.z=Math.PI/2
     box(parent,pearl,138,118,z,.6,7,1).rotation.x=.8
   }

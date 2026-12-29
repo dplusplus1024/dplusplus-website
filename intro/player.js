@@ -261,7 +261,7 @@ function resumeScreen(){
   }
 }
 
-// Don't replay the entrance on a trip back from Projects or after assembly.
+// Keep the computer settled until the next explicit entrance or replay.
 shell.addEventListener('animationend',event=>{
   if(event.target!==shell||event.pseudoElement)return
   if(event.animationName==='scan-in'||event.animationName==='soft-pop')shell.setAttribute('data-seated','')
@@ -367,11 +367,11 @@ function loop(now){
   if(document.hidden){last=0;return}
   if(setup){
     try{
-      // Use the rest of a small preparation budget on cheap phases.
-      // Hand off on the very frame the last phase finishes.
+      // Share one short budget across the lightweight setup steps.
       const deadline=performance.now()+4
       do{
         const part=setup.next()
+        if(part.value==='compiling')break
         if(part.done){
           scene=part.value
           setup=null
@@ -380,7 +380,10 @@ function loop(now){
         }
       }while(setup&&performance.now()<deadline)
     }catch(e){fallback(e);return}
-    if(setup){frame=requestAnimationFrame(loop);return}
+    // Submit the warm-up separately. Sample the moving chip on a fresh
+    // frame, after shader setup, so we never inherit a stale pose or clock.
+    frame=requestAnimationFrame(loop)
+    return
   }
   // Once the keys land, the live computer takes over and the hidden stage
   // measures 0 x 0 on resize or tab restore. Power-on needs no more frames.
@@ -447,7 +450,7 @@ function enter(){
   try{
     if(!scene){
       if(useFilm)scene=baked(canvas,stage,fallback)
-      else if(!deck)setup=prepare(canvas)
+      else if(!deck)setup=prepare(canvas,true)
       else try{scene=production(canvas)}catch{useRecording()}
     }
     const changed=measure()

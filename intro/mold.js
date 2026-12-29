@@ -103,7 +103,8 @@ export function moldKit(k,image){
           edge*=.79-.022*cos(.09*x)+.04*sin(.049*z);
           edge+=.22*rainbow*beam+.26*shine+.005*cos(.41*x+.7*z);
           // The narrow left return stays visible beside the monitor.
-          if(xy.x>190. && (xy.x<940. || xy.y + xy.x < (xy.x<1044.?1745.:1636.)))painted=0.;
+          float rearEdge=xy.x<1044.?1745.:xy.x<1086.?1683.:1636.;
+          if(xy.x>190. && (xy.x<940. || xy.y+xy.x<rearEdge))painted=0.;
         }
         if(zone==2. && xy.y>900.+.081*xy.x)painted=0.;
         if(zone==3. && xy.x<1021.)painted=0.;

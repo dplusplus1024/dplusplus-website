@@ -10,7 +10,11 @@ function ring(index){
    if(Math.max(Math.abs(x),Math.abs(y))!==index)continue
    points+='M'+x+' '+y+'h.001'
  }
- return '<svg class="hb-pin hb-ring-'+index+'" viewBox="0 0 1024 1024"><g transform="matrix('+pinGrid.join(' ')+')" fill="none" stroke-linecap="round"><path d="'+points+'" stroke="#ffee9d" opacity=".42" stroke-width=".66"/><path d="'+points+'" stroke="#fffffa" stroke-width=".36"/></g></svg>'
+ // Composite just the ring's bounds. Keep the same tip coordinates even
+ // when the glow follows the 3D package across the handoff.
+ const side=(2*index+1)*pinGrid[0],origin=(1024-side)/2
+ const bounds='inset:'+origin/10.24+'%;width:'+side/10.24+'%;height:'+side/10.24+'%'
+ return '<svg class="hb-pin hb-ring-'+index+'" style="'+bounds+'" viewBox="'+[origin,origin,side,side].join(' ')+'"><g transform="matrix('+pinGrid.join(' ')+')" fill="none" stroke-linecap="round"><path d="'+points+'" stroke="#ffee9d" opacity=".42" stroke-width=".66"/><path d="'+points+'" stroke="#fffffa" stroke-width=".36"/></g></svg>'
 }
 export const aura='<span class="hb-aura"></span>'
 export const pinLights=aura+[6,7,8].map(ring).join('')+star(28.38,33.787,8,.31)+star(68.915,66.21,7,1.25)+star(71.617,36.489,7.7,2.20)
@@ -33,8 +37,20 @@ const wall=(axis,dir)=>{
   const start=cut?'translate'+(axis==='X'?'X':'Y')+'('+mm(1.02)+') ':''
   return '<span class="pin-edge pin-'+axis+(cut?' pin-cut':'')+'" style="transform:'+start+'rotate'+axis+'('+dir*90+'deg) translateZ('+mm(22.16)+')"></span>'
 }
-const leads=[2.22,2.62,3.06,3.50,3.94,4.38,4.82,5.05].map((z,i)=>
-  '<span class="pin-array '+(i===0?'pin-collars':i===7?'pin-ends':'')+'" style="transform:translateZ('+mm(z)+')"></span>').join('')
+// A single vector tile per layer keeps all 17 columns on the same grid
+// as the lights. Repeating CSS gradients round each pin on small screens.
+function pinSheet(stops){
+  const gradient=stops.map(([color,offset])=>'<stop offset="'+offset+'%" stop-color="#'+color+'"/>').join('')
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 17 17"><defs>'+
+    '<radialGradient id="metal">'+gradient+'</radialGradient>'+
+    '<pattern id="pin" patternUnits="userSpaceOnUse" width="1" height="1">'+
+    '<circle cx=".5" cy=".5" r=".5" fill="url(#metal)"/></pattern></defs>'+
+    '<path fill="url(#pin)" fill-rule="evenodd" d="M0 0H17V17H0Z M3 3H14V14H3Z"/></svg>'
+  return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'
+}
+// Four interior slices keep the pins continuous even at maximum tilt.
+const leads=[2.22,2.79,3.35,3.92,4.48,5.05].map((z,i,depths)=>
+  '<span class="pin-array '+(i===0?'pin-collars':i===depths.length-1?'pin-ends':'')+'" style="transform:translateZ('+mm(z)+')"></span>').join('')
 export const pinBody='<span class="pin-scene"><span class="pin-rig">'+
   wall('X',-1)+wall('X',1)+wall('Y',-1)+wall('Y',1)+
   '<span class="pin-edge pin-notch"></span><span class="pin-package"></span>'+leads+'<span class="pin-seal"></span>'+
@@ -76,11 +92,9 @@ export const pinCSS=`
 .pin-Y.pin-cut:after{content:"";position:absolute;inset:0;border-radius:inherit;background:#ebbaff;animation:pin-rim ${sway.seconds}s linear infinite}
 @keyframes pin-rim{0%,50%,100%{opacity:0}58%{opacity:.2}62.5%{opacity:.48}67%,83%{opacity:.94}87.5%{opacity:.48}92%{opacity:.2}}
 .pin-rig .pin-array{width:${mm(43.18)};height:${mm(43.18)};
-  clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,17.647% 17.647%,82.353% 17.647%,82.353% 82.353%,17.647% 82.353%,17.647% 17.647%);
-  background-image:radial-gradient(circle,#ffe6ac 1%,#bc7444 12%,#8a4c28 14%,transparent 17%);
-  background-size:calc(100% / 17) calc(100% / 17)}
-.pin-rig .pin-collars{background-image:radial-gradient(circle,#99522e 11%,#ffc88a 24%,#cb8448 29%,#8a442f 33%,transparent 36%)}
-.pin-rig .pin-ends{background-image:radial-gradient(circle,#ffedaf 2%,#ebb870 10%,#c87f44 15%,transparent 17%)}
+  background:no-repeat center/100% 100% ${pinSheet([['ffe6ac',1],['bc7444',17],['8a4c28',20],['8a4c2800',24]])}}
+.pin-rig .pin-collars{background-image:${pinSheet([['99522e',16],['ffc88a',34],['cb8448',41],['8a442f',47],['8a442f00',51]])}}
+.pin-rig .pin-ends{background-image:${pinSheet([['ffedaf',3],['ebb870',14],['c87f44',21],['c87f4400',24]])}}
 .pin-rig .pin-seal{width:${mm(26.6)};height:${mm(26.6)};transform:translateZ(${mm(2.76)});
   background:linear-gradient(145deg,#a36b4b,#805031);
   box-shadow:inset 0 0 0 .31cqw #392558,inset 0 0 0 .48cqw #f7bb78,inset 0 0 0 1.12cqw #9a5b36,inset 0 0 0 1.39cqw #d18c53;border-radius:.24cqw}
