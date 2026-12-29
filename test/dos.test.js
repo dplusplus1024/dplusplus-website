@@ -68,6 +68,7 @@ test('the paged directory includes the original apps and accepts their short nam
   const names=directory.flatMap(page=>page.slice(1))
   for(const file of programs)assert.ok(names.includes(file.slice(0,-4).toLowerCase()))
   assert.equal(enter(rows,'pong'),'rally')
+  assert.equal(enter(rows,'DOCTOR.EXE'),'doctor')
   for(const file of programs){
     const name=file.split('.')[0].toLowerCase()
     assert.equal(enter(rows,file),name)

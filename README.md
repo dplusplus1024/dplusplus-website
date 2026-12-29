@@ -50,8 +50,19 @@ Both games pause with P or when you switch tabs. Tap or press P to resume.
 Escape also returns to DOS from either game.
 
 `ELIZA` runs a conversation inside the CRT.
-`CLASSIC` at its prompt selects the local 1977 BASIC port before any
-message is sent. The AI endpoint uses IP-based counters in memory for
+`CLASSIC` at its prompt opens Joseph Weizenbaum’s 1966 DOCTOR script.
+Type `DOCTOR` at the DOS prompt or visit `/#doctor` to start there directly.
+`BASIC` at either ELIZA prompt selects the 1977 adaptation. Both historical
+versions run entirely in the browser. Switching versions starts a fresh
+session. Only the modern version sends messages to the AI endpoint.
+
+The 1966 interpreter follows [Anthony and Max Hay’s reconstruction](https://github.com/anthay/ELIZA)
+and uses Anthony Hay’s transcription of the published DOCTOR rules, with
+the six duplicated lines in the print edition commented out. Each session
+has its own reply counters and memory queue. For a quick demonstration,
+try `my robot dances`, then `ok`, then `hmm`.
+
+The AI endpoint uses IP-based counters in memory for
 rate limiting. The broadcast command never contacts ELIZA.
 When a reply ends in ↓, press Enter or Down Arrow, or
 tap the glass to continue. Switching tabs or views keeps the program on
@@ -73,7 +84,7 @@ not enforce a global spending cap.
 
 Open `/#dos` for the directory or `/#eliza` for the chat. In the directory,
 tap a row or press 1–4 to open an app. Enter or Down advances, Up goes back,
-and Escape or Ctrl+C returns to DOS. The two shortcuts use literal matches
+and Escape or Ctrl+C returns to DOS. The shortcuts use literal matches
 and never take commands or transaction data from a URL.
 
 - `MEMPOOL` shows a sample of recent transactions ordered by fee rate.

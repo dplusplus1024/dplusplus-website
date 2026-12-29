@@ -4,7 +4,7 @@ import {elizaSession} from './eliza.js'
 import {games,playGame} from './arcade.js'
 import {parseUtility,utilitySession} from './utilities.js'
 
-const programs=['dplusplus','heart','btc','eliza',...Object.keys(games)]
+const programs=['dplusplus','heart','btc','eliza','doctor',...Object.keys(games)]
 const help=['DIR/LS  list apps','CTRL+C  quit app','CLS     clear','EXIT    leave']
 const prompt='C:\\>'
 
@@ -170,9 +170,9 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       display.dataset.demo=demo.name
       utility=utilitySession(demo,{display,machine,print,ready,quit:returnToPrompt,launch})
       if(!utility.editing)pad?.blur()
-    }else if(demo==='eliza'){
-      display.dataset.demo=demo
-      chat=elizaSession(print,returnToPrompt)
+    }else if(demo==='eliza'||demo==='doctor'){
+      display.dataset.demo='eliza'
+      chat=elizaSession(print,returnToPrompt,demo==='doctor'?'classic':'ai')
     }else if(demo&&Object.hasOwn(games,demo)){
       pad?.remove()
       pad=null
@@ -362,12 +362,13 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
   // The CRT belongs to this document. Keep its RAM across focus changes,
   // site views and Back/Forward restores. No transcript goes into storage.
   window.addEventListener('pagehide',event=>{if(!event.persisted)close()})
-  // Only allow two fixed shortcuts. Back must not interrupt a program or draft.
+  // Only allow fixed shortcuts. Back must not interrupt a program or draft.
   function shortcut(){
     if(utility||game||chat||stopDemo||machine.dataset.power==='off')return
     if(rows.length&&rows.at(-1).cells.join('')!==prompt)return
     if(location.hash==='#dos')launch('dir')
     if(location.hash==='#eliza')launch('eliza')
+    if(location.hash==='#doctor')launch('doctor')
   }
   window.addEventListener('hashchange',shortcut)
   shortcut()

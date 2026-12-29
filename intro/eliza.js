@@ -1,4 +1,5 @@
-import {classicEliza,greeting} from './classic-eliza.js'
+import {classicEliza as basic1977,greeting as basicGreeting} from './classic-eliza.js'
+import {doctor1966} from './doctor-1966.js'
 import {columns as width,height} from './pixel-type.js'
 
 // Wrap printed answers at spaces. The visitor's editable line wraps by
@@ -21,7 +22,7 @@ export function wrap(text){
   return lines
 }
 
-export function elizaSession(print,leave){
+export function elizaSession(print,leave,mode='ai'){
   let paper=['AI via OpenAI   ♥','CLASSIC = local',...wrap("Hi! I'm Eliza. What's your problem?")]
   let more=[],history=[],draft=[],pending,local,paging=false
   let failed='',retryAt=0
@@ -62,13 +63,23 @@ export function elizaSession(print,leave){
   function busy(){
     return 'AI busy. '+Math.max(1,Math.ceil((retryAt-Date.now())/1000))+'s'
   }
+  function startLocal(version,text){
+    const basic=version==='basic'
+    const {respond,greeting}=basic?{respond:basic1977(),greeting:basicGreeting}:doctor1966()
+    local=respond
+    history=[]
+    failed=''
+    retryAt=0
+    paper=[]
+    // Keep the local indicator visible on the first page, even when the
+    // same turn that exhausted the credits produces a long response.
+    more=[basic?'ELIZA 1977  LOCAL':'ELIZA 1966  LOCAL',...wrap(text?respond(text):greeting)]
+    page()
+  }
   function recover(text,response,timedOut){
     const reason=response?.headers.get('X-Eliza-Status')
     if(reason==='quota'||reason==='unconfigured'||[404,405].includes(response?.status)){
-      history=[]
-      paper=['ELIZA 1977  LOCAL']
-      local=classicEliza()
-      return answerLocally(text)
+      return startLocal('classic',text)
     }
     // A failed exchange is never added to history or resent without consent.
     failed=text
@@ -126,21 +137,17 @@ export function elizaSession(print,leave){
       let text=draft.join('').trim()
       if(/^(exit|quit|bye)$/i.test(text))return leave()
       if(!text||pending)return
-      const classic=/^classic$/i.test(text)
-      if(!local&&!classic&&Date.now()<retryAt){
+      if(/^(classic|basic)$/i.test(text)){
+        draft=[]
+        return startLocal(text.toLowerCase())
+      }
+      if(!local&&Date.now()<retryAt){
         more=[busy()]
         return page()
       }
       draft=[]
       if(failed&&/^retry$/i.test(text))text=failed
       failed=''
-      if(classic){
-        local=classicEliza()
-        history=[]
-        paper=['ELIZA 1977  LOCAL']
-        reply(greeting)
-        return
-      }
       paper=wrap('> '+text).slice(-4)
       if(local)answerLocally(text)
       else send(text)
@@ -148,11 +155,13 @@ export function elizaSession(print,leave){
     }else if(draft.length<160)draft.push(key)
     show(key)
   }
-  show()
+  if(mode==='classic')startLocal(mode)
+  else show()
   return {type,get paging(){return paging},stop(){
     paging=false
     pending?.abort()
     pending=null
+    local=null
     failed=''
     history=[]
     draft=[]

@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import {elizaSession,wrap} from '../intro/eliza.js'
 import {columns} from '../intro/pixel-type.js'
 
-function launch(){
+function launch(mode){
   let screen,exit=false
   const session=elizaSession((rows,key,paging)=>{
     assert.ok(rows.every(r=>r.cells.length<=columns))
     assert.equal(rows.at(-1).cells.at(-1)==='↓',paging)
     screen=rows.map(row=>row.cells.join(''))
-  },()=>{exit=true})
+  },()=>{exit=true},mode)
   function enter(line){
     for(const c of line)session.type(c)
     session.type('Enter')
@@ -99,20 +99,36 @@ test('a full screen of typing never hides an incoming one-line reply',async t=>{
   assert.equal(JSON.parse(fetch.mock.calls[1].arguments[1].body).turns.at(-1),draft)
 })
 
-test('quota failure answers the same turn in BASIC and stays local',async t=>{
+test('quota failure answers the same turn with 1966 DOCTOR and retains it locally',async t=>{
   const fetch=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:429,headers:{'X-Eliza-Status':'quota'}}))
   const app=launch()
-  app.enter('hello')
+  app.enter('my robot dances')
   await update()
-  assert.match(app.view(),/1977.*LOCAL\nHOW DO YOU DO/)
+  assert.match(app.view(),/1966.*LOCAL\nYOUR ROBOT DANCES/)
+  app.enter('ok')
+  app.enter('hmm')
+  assert.match(app.view().replaceAll('\n',' '),/EARLIER YOU SAID YOUR ROBOT DANCES/)
+  assert.equal(fetch.mock.callCount(),1)
+})
+
+test('direct DOCTOR, CLASSIC and BASIC stay local, and switching clears memory',t=>{
+  const fetch=t.mock.method(globalThis,'fetch',()=>{throw Error('Unexpected request')})
+  const app=launch()
+  app.enter('classic')
+  assert.equal(app.view(),launch('classic').view())
+  assert.match(app.view().replaceAll('\n',' '),/1966  LOCAL HOW DO YOU DO. PLEASE TELL ME YOUR PROBLEM/)
+  app.enter('my robot dances')
+  app.enter('basic')
+  assert.match(app.view(),/1977.*LOCAL/)
+  app.enter('hello')
   app.enter('hello')
   assert.match(app.view(),/REPEAT/)
-  assert.equal(fetch.mock.callCount(),1)
-  const other=launch()
-  other.enter('classic')
-  other.enter('hello')
-  assert.match(other.view(),/HOW DO YOU DO/)
-  assert.equal(fetch.mock.callCount(),1)
+  app.enter('CLASSIC')
+  for(let i=0;i<3;i++)app.enter('ok')
+  assert.doesNotMatch(app.view(),/ROBOT/)
+  app.enter('bye')
+  assert.ok(app.exited())
+  assert.equal(fetch.mock.callCount(),0)
 })
 
 test('temporary failures preserve context and only RETRY repeats a question',async t=>{
