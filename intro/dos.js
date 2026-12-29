@@ -2,10 +2,9 @@ import {columns,height,drawType} from './pixel-type.js'
 import {runDemo} from './dos-demos.js'
 import {elizaSession} from './eliza.js'
 import {games,playGame} from './arcade.js'
+import {parseUtility,utilitySession} from './utilities.js'
 
-// The two short filenames share one line, leaving room for both games.
-const directory=[['dplusplus'],['heart','btc'],['eliza'],...Object.keys(games).map(id=>[id])]
-const programs=directory.flat()
+const programs=['dplusplus','heart','btc','eliza',...Object.keys(games)]
 const help=['DIR/LS  list apps','CTRL+C  quit app','CLS     clear','EXIT    leave']
 const prompt='C:\\>'
 
@@ -39,13 +38,12 @@ export function typeCell(rows,key){
       rows.length=0
       return
     }
+    const utility=command&&parseUtility(input)
+    if(utility){append(prompt);return utility}
     const program=command?.replace(/\.exe$/,'')
     const name=program==='d++'?'dplusplus':program==='bitcoin'?'btc':program==='pong'?'rally':program
     const recognized=programs.includes(name)
     if(command==='cls')rows.length=0
-    else if(command==='dir'||command==='ls'){
-      for(const line of directory)append(line.map(id=>id.toUpperCase()+'.EXE').join('  '))
-    }
     else if(command==='help')help.forEach(append)
     else if(command==='hello')append('Hello world! ♥')
     else if(command==='whois')append("Hi! I'm D++.")
@@ -66,8 +64,10 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
   const display=document.createElementNS(picture.namespaceURI,'g')
   display.classList.add('dos')
   const rows=[]
-  let powerTimer,stopDemo,pad,chat,game
+  let powerTimer,stopDemo,pad,chat,game,utility
   function stop(){
+    utility?.stop()
+    utility=null
     game?.stop()
     game=null
     stopDemo?.()
@@ -103,7 +103,17 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     rows.push({cells:[...prompt],start:prompt.length})
     print(rows)
   }
+  function launch(name,key){
+    returnToPrompt()
+    if(key)return type(key)
+    for(const ch of name)typeCell(rows,ch)
+    type('Enter')
+  }
   function type(key){
+    if(utility){
+      if(key==='Escape'||key==='Backspace'&&!utility.editing)return returnToPrompt()
+      return utility.type(key)
+    }
     if(game){
       if(key==='Escape')return returnToPrompt()
       game.key(key,true)
@@ -120,7 +130,11 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       picture.append(display)
       machine.setAttribute('data-typing','')
     }
-    if(demo==='eliza'){
+    if(demo?.name){
+      display.dataset.demo=demo.name
+      utility=utilitySession(demo,{display,machine,print,ready,quit:returnToPrompt,launch})
+      if(!utility.editing)pad?.blur()
+    }else if(demo==='eliza'){
       display.dataset.demo=demo
       chat=elizaSession(print,returnToPrompt)
     }else if(demo&&Object.hasOwn(games,demo)){
@@ -134,6 +148,37 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       machine.setAttribute('aria-description',demo+'.exe')
     }else print(rows,key)
   }
+
+  // Pasting raw hex must not pass through the six-row prompt buffer.
+  // Treat clipboard text as data, never as Enter, a command or confirmation.
+  function paste(text){
+    if(utility){utility.paste?.(text);return}
+    if(chat||game||stopDemo||!rows.length)return
+    let first=rows.length-1
+    while(first>0&&!rows[first].start)first--
+    if(!rows[first].start)return
+    const prefix=rows.slice(first).map(r=>r.cells.slice(r.start).join('')).join('')
+    if(/^\s*(?:broadcast|decode|qr|hexdump)(?:\.exe)?\s+$/i.test(prefix)){
+      type('Enter')
+      utility?.paste?.(text)
+      return
+    }
+    const line=text.replace(/[\r\n]+/g,' ')
+    if(line.length+prefix.length+prompt.length>=columns*height)return returnToPrompt('Start tool first')
+    for(const ch of line)type(ch)
+  }
+  document.addEventListener('paste',event=>{
+    if(!rows.length||!ready()||event.defaultPrevented||!event.clipboardData)return
+    if(event.target!==pad&&(event.target.isContentEditable||event.target.closest?.('input,textarea,select,[role=textbox]')))return
+    if(chat){
+      if(event.target===pad)return
+      event.preventDefault()
+      for(const ch of event.clipboardData.getData('text/plain').replace(/[\r\n]+/g,' ').slice(0,columns*height))chat.type(ch)
+      return
+    }
+    event.preventDefault()
+    paste(event.clipboardData.getData('text/plain'))
+  })
 
   // Keep the phone keyboard's caret at the glass so the visual viewport
   // still includes the display when a visitor returns to a conversation.
@@ -157,6 +202,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       const text=pad.value.replace(marker,'')
       pad.value=marker
       if(!ready())return
+      if(!chat&&(e.inputType==='insertFromPaste'||text.length>1))return paste(text)
       const keys=e.inputType==='deleteContentBackward'?['Backspace']:[...text.slice(-columns*height)]
       for(const ch of keys){
         const key=ch==='\n'?'Enter':ch
@@ -180,7 +226,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     if(target!==pad&&(target.isContentEditable||target.closest?.('input,textarea,select,[role=textbox]')))return
     if(event.ctrlKey){
       // Reserve Ctrl+C for a running program. Leave ordinary copy alone.
-      if(event.shiftKey||key.toLowerCase()!=='c'||(!chat&&!stopDemo&&!game))return
+      if(event.shiftKey||key.toLowerCase()!=='c'||(!chat&&!stopDemo&&!game&&!utility))return
       if(target!==pad&&target.closest?.('form'))return
       if(document.getSelection()?.isCollapsed===false||(target===pad&&pad.selectionStart!==pad.selectionEnd))return
       event.preventDefault()
@@ -194,6 +240,13 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       if(key==='Escape')return returnToPrompt()
       game.key(key,true)
       pressKey?.(event)
+      return
+    }
+    if(utility && (['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Escape'].includes(key)||
+        (target!==pad&&(key==='Enter'||key===' '||key==='Backspace')))){
+      if(target!==machine&&target!==pad&&target.closest?.('button,a,summary,form'))return
+      event.preventDefault()
+      if(!event.repeat||key==='Backspace')type(key)
       return
     }
     if(target===pad&&key==='Escape')return type(key)
@@ -239,14 +292,22 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
       return
     }
     if(!key&&event.detail&&onGlass(event)){
+      if(utility){
+        utility.tap?.(event)
+        if(touch&&(utility?.editing||chat))touchKeyboard()
+        return
+      }
       if(chat?.paging)return type('ArrowDown')
       if(touch&&!stopDemo)touchKeyboard()
       return
     }
     if(key==='Enter'&&touch){
       type(key)
-      if(rows.length&&!game&&!chat?.paging)touchKeyboard()
-    }else if(key)type(key)
+      if(rows.length&&!game&&!chat?.paging&&(!utility||utility.editing))touchKeyboard()
+    }else if(key){
+      type(key)
+      if(touch&&utility?.editing)touchKeyboard()
+    }
   },true)
   // Keep the current image in the glass during the power-off collapse.
   power.addEventListener('click',()=>{
@@ -254,6 +315,7 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
     clearTimeout(powerTimer)
     if(machine.dataset.power==='off'){
       chat?.stop()
+      utility?.stop()
       powerTimer=setTimeout(close,330)
     }
     else close()
@@ -261,5 +323,14 @@ export function installPrompt(machine,power,{keyAt,pressKey}){
   // The CRT belongs to this document. Keep its RAM across focus changes,
   // site views and Back/Forward restores. No transcript goes into storage.
   window.addEventListener('pagehide',event=>{if(!event.persisted)close()})
+  // Only allow two fixed shortcuts. Back must not interrupt a program or draft.
+  function shortcut(){
+    if(utility||game||chat||stopDemo||machine.dataset.power==='off')return
+    if(rows.length&&rows.at(-1).cells.join('')!==prompt)return
+    if(location.hash==='#dos')launch('dir')
+    if(location.hash==='#eliza')launch('eliza')
+  }
+  window.addEventListener('hashchange',shortcut)
+  shortcut()
   return close
 }

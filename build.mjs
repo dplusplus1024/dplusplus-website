@@ -13,8 +13,22 @@ const withFooter=html=>html.replace('</style>',()=>footerCSS+'</style>')
 const base=withFooter(read('site/home.html'))
   .replace('</style>',()=>read('site/whois.css')+'</style>')
   .replace(/\/\* (ROUTER|ARTWORK|WHOIS|SEARCH|TICKER) \*\//g, (_,key) => read('site/'+key.toLowerCase()+'.js'))
-const js=(await build({entryPoints:['intro/player.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020',legalComments:'inline'})).outputFiles[0].text
-const license=read('intro/THREE-LICENSE.txt')
+const bundle=await build({entryPoints:['intro/player.js'],bundle:true,minify:true,write:false,metafile:true,format:'iife',target:'es2020',legalComments:'inline'})
+const js=bundle.outputFiles[0].text
+// Retain the notices for the QR encoder and the transaction parser's dependencies.
+const packages=new Set(Object.keys(Object.values(bundle.metafile.outputs)[0].inputs)
+  .map(path=>path.match(/^node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0]).filter(Boolean))
+const license=[read('intro/THREE-LICENSE.txt'),...Array.from(packages,dir=>{
+  if(dir==='node_modules/three')return ''
+  const file=readdirSync(dir).find(name=>/^license(\.md|\.txt)?$/i.test(name))
+  if(file)return dir.slice(13)+'\n'+read(dir+'/'+file)
+  if(dir==='node_modules/qrcode-generator'){
+    const mit=read('node_modules/bitcoinjs-lib/LICENSE')
+    const grant=mit.slice(mit.indexOf('Permission is hereby granted'))
+    return 'QR Code Generator for JavaScript\nCopyright (c) 2009 Kazuhiko Arase\n'+grant
+  }
+  throw Error('Missing license for '+dir)
+})].join('\n').replaceAll('*/','* /')
 // Keep the first paint independent of the 3D engine and the offline archive.
 function poster(){
  return firstCut==='macro'?'<div class="chip-cover">'+pinBody+'</div>':''
@@ -62,6 +76,7 @@ const site=base
   .replace('</body>',()=> '<script>/*! '+license+' */\n'+js.replace(/<\/script/gi,'<\\/script')+'</script></body>')
 
 writeFileSync('dist/index.html',site)
+copyFileSync('site/whitepaper.txt','dist/whitepaper.txt')
 writeFileSync('dist/dplus-frames.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><title>D++</title></head><body>'+film+'</body></html>')
 for (const name of readdirSync('site/images')) {
   if (/^(computer|telephone|whois-glass|whois-logo|.+-thumb)\.webp$/.test(name)) copyFileSync('site/images/'+name,'dist/images/'+name)

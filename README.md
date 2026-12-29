@@ -48,7 +48,9 @@ Escape also returns to DOS from either game.
 
 `ELIZA` runs a conversation inside the CRT.
 `CLASSIC` at its prompt selects the local 1977 BASIC port before any
-message is sent. When a reply ends in ↓, press Enter or Down Arrow, or
+message is sent. The AI endpoint uses IP-based counters in memory for
+rate limiting. The broadcast command never contacts ELIZA.
+When a reply ends in ↓, press Enter or Down Arrow, or
 tap the glass to continue. Switching tabs or views keeps the program on
 screen. `BYE` returns to DOS. The screen also works offline once loaded.
 A static server or an unavailable API selects classic mode on the first reply.
@@ -60,6 +62,37 @@ previous exchanges to the OpenAI Responses API with `store: false`.
 Sessions live in browser memory. Leaving the program discards them.
 The response limit and per-instance throttles reduce usage. They do
 not enforce a global spending cap.
+
+## CRT utilities
+
+Open `/#dos` for the directory or `/#eliza` for the chat. In the directory,
+tap a row or press 1–4 to open an app. Enter or Down advances, Up goes back,
+and Escape or Ctrl+C returns to DOS. The two shortcuts use literal matches
+and never take commands or transaction data from a URL.
+
+- `MEMPOOL` shows a sample of recent transactions ordered by fee rate.
+  Tap or press Enter to practice packing a block. A tip change animates
+  packing too. This is an illustration, not a record of block membership.
+- `FEES`, `BLOCK 0`, `TX <txid>`, `CONVERT $5`, and `PING` use public
+  mempool.space endpoints. PING times four HTTPS requests.
+  `NSLOOKUP example.org` and `PING dns.google` use Google Public DNS. The chosen
+  provider sees the connection and requested public data.
+- `CALC (21+3)*4`, `HEXDUMP Hello`, `QR Hello` and `VER` run locally.
+  `TREE` lists the site. `TREE 03` shows a project and Enter opens it.
+  `TYPE WHITEPAPER.TXT` loads the text from the site. `TYPE 10` jumps
+  to Privacy. This text edition omits diagrams.
+- `TOR` offers to open the Tor Project's connection check in a new tab.
+  It cannot change a browser's network settings or guarantee anonymity.
+- `DECODE` parses raw Bitcoin transaction hex locally. `BROADCAST DEMO`
+  rehearses the workflow entirely offline with a fictitious input.
+  `BROADCAST` accepts already signed mainnet hex, up to 100 kB. It never
+  requests signing keys. Verify the outputs, network and fee in your wallet.
+  No previous outputs are fetched, so the fee and signatures cannot be
+  verified here. Only after reviewing and manually typing SEND followed by
+  Enter does the browser POST the signed transaction directly to
+  mempool.space. That service can see the connection IP and transaction.
+  There is no proxy, automatic retry, or subsequent lookup. A timeout
+  can mean the transaction was sent. Check your wallet before retrying.
 
 ## Preview deployment
 

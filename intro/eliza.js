@@ -22,7 +22,7 @@ export function wrap(text){
 }
 
 export function elizaSession(print,leave){
-  let paper=['ELIZA.EXE       ♥','AI via OpenAI','CLASSIC = local','BYE = DOS','How do you do?']
+  let paper=['AI via OpenAI   ♥','CLASSIC = local',...wrap("Hi! I'm Eliza. What's your problem?")]
   let more=[],history=[],draft=[],pending,local,paging=false
   function show(key){
     const input=pending&&!draft.length?['ELIZA ...']:[]

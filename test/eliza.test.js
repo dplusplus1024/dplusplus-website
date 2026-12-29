@@ -24,6 +24,7 @@ test('ELIZA wraps on words and can page through a long answer without a second c
   const fetch=t.mock.method(globalThis,'fetch',async()=>Response.json({reply}))
   const app=launch()
   assert.match(app.view(),/AI via OpenAI/)
+  assert.ok(app.view().replaceAll('\n',' ').includes("Hi! I'm Eliza. What's your problem?"))
   app.enter('hello')
   await update()
   assert.match(app.view(),/ ↓$/)

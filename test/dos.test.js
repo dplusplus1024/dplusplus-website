@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {typeCell} from '../intro/dos.js'
+import {directory} from '../intro/utilities.js'
 
 const prompt='C:\\>'
 const lines=rows=>rows.map(row=>row.cells.join(''))
@@ -58,15 +59,14 @@ test('exit and bye leave the prompt only as complete commands',()=>{
   }
 })
 
-test('the directory lists only the built-in apps and accepts their short names',()=>{
+test('the paged directory includes the original apps and accepts their short names',()=>{
   const rows=[]
   typeCell(rows,'Enter')
   assert.deepEqual(lines(rows),[prompt])
-  enter(rows,'DIR')
-  assert.equal(rows.length,6)
-  assert.ok(rows.every(row=>row.cells.length<=18))
-  const programs=lines(rows).slice(0,-1).join(' ').split(/\s+/)
-  assert.deepEqual(programs,['DPLUSPLUS.EXE','HEART.EXE','BTC.EXE','ELIZA.EXE','RALLY.EXE','HOP.EXE'])
+  assert.deepEqual(enter(rows,'DIR'),{name:'dir',arg:''})
+  const programs=['DPLUSPLUS.EXE','HEART.EXE','BTC.EXE','ELIZA.EXE','RALLY.EXE','HOP.EXE']
+  const names=directory.flatMap(page=>page.slice(1))
+  for(const file of programs)assert.ok(names.includes(file.slice(0,-4).toLowerCase()))
   assert.equal(enter(rows,'pong'),'rally')
   for(const file of programs){
     const name=file.split('.')[0].toLowerCase()
@@ -82,11 +82,11 @@ test('the directory lists only the built-in apps and accepts their short names',
 
 test('ls lists the same apps as DIR regardless of case',()=>{
   const directory=[]
-  enter(directory,'DIR')
+  const listing=enter(directory,'DIR')
   for(const command of ['ls','LS','Ls','lS']){
     const rows=[]
-    enter(rows,command)
-    assert.deepEqual(lines(rows),lines(directory))
+    assert.deepEqual(enter(rows,command),listing)
+    assert.equal(lines(rows).at(-1),prompt)
   }
 })
 
