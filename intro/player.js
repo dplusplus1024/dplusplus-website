@@ -535,20 +535,19 @@ skip.addEventListener('click',e=>{
   if(!e.detail)opening.querySelector('h1').focus({preventScroll:true})
 })
 document.addEventListener('keydown',e=>{
-  if(!active)return
-  if(e.key==='Escape'){e.preventDefault();finish();return}
-  if(e.key==='Tab'&&e.target!==document.body&&e.target!==skip&&!deck?.contains(e.target))finish()
-})
-document.addEventListener('focusin',e=>{
-  if(e.target===skip)return
-  if(!deck&&e.target.closest('header .logo'))return
-  if(active&&!deck?.contains(e.target))finish()
-})
-document.addEventListener('click',e=>{
-  if(!active||deck?.contains(e.target)||skip.contains(e.target))return
-  if(!deck && e.target.closest('header .logo'))return
-  if(!e.target.closest('a,button,summary,input,select,textarea,[role="button"]'))return
+  if(!active||e.key!=='Escape'||document.querySelector('dialog[open]'))return
+  e.preventDefault()
   finish()
+})
+// A link can receive focus well before its click changes the route. Let
+// hashchange clean up after the router hides Home, so navigation never
+// paints the completed computer. Still reveal controls tabbed to early.
+home.addEventListener('focusin',e=>{
+  if(!active)return
+  if(shell.contains(e.target) || (opening.contains(e.target)&&!opening.hasAttribute('data-visible')))finish()
+})
+shell.addEventListener('click',e=>{
+  if(active&&e.target.closest('button'))finish()
 },true)
 if(!deck){
   replay.addEventListener('click',()=>{
