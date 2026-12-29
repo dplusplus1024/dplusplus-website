@@ -33,9 +33,25 @@ const heartCSS='@keyframes dplus-pulse{'+pulse.map(([t,k])=>t/period*100+'%{tran
 const text=read('intro/intro.css')+heartCSS+pinCSS
 const skip=`<button id="motion-skip" type="button" aria-label="Skip intro"><span>Skip<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 3 5 5-5 5m6-10 5 5-5 5"/></svg></span></button>`
 const early=`<script>
-if(location.hash==='#entrances'){
-  document.documentElement.hidden=true
-  location.replace('/entrances.html')
+// Resolve the quick entrance before even a cached computer can appear.
+{
+  const root=document.documentElement
+  const previews=new Map([['#soft-pop','pop'],['#scan-in','scan']])
+  function entrance(){
+    if(location.hash==='#entrances'){
+      root.hidden=true
+      location.replace('/entrances.html')
+      return
+    }
+    if(previews.has(location.hash)){
+      root.dataset.entrance=previews.get(location.hash)
+      document.querySelector('.crt-set')?.removeAttribute('data-seated')
+    }
+  }
+  root.dataset.entrance='scan'
+  try{if(localStorage.getItem('dplusplus.entrance')==='pop')root.dataset.entrance='pop'}catch{}
+  entrance()
+  window.addEventListener('hashchange',entrance)
 }
 document.documentElement.toggleAttribute('data-highlight',new URLSearchParams(location.search).get('highlight')==='1')
 if (!/[/]skip([.]html)?[/]?$/i.test(location.pathname) &&

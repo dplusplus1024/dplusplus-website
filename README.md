@@ -14,6 +14,10 @@ locally. On Vercel, `/skip` opens the same page with autoplay off.
 ## Edit the site
 
 - `site/home.html` contains the homepage, project index and styles.
+- Direct visits and early skips use Scan in by default. Open `/#entrances`
+  to choose Scan in or Soft pop for this browser. Preview either on its own
+  with `/skip#scan-in` or `/skip#soft-pop` without changing the saved choice.
+  The full Power On sequence runs as usual.
 - The greeting defaults to plain text. Use `/?highlight=1` or
   `/skip?highlight=1` to preview the green frame on desktop. The choice
   applies only to that URL. The frame styles live in `intro/intro.css`.

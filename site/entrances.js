@@ -9,6 +9,22 @@ const slow=document.querySelector('#slow')
 const ink=keyLegends()
 let selected='all'
 
+function preference(){
+  try{if(localStorage.getItem('dplusplus.entrance')==='pop')return 'pop'}catch{}
+  return 'scan'
+}
+function markChoice(){
+  const current=preference()
+  for(const take of takes){
+    const link=take.querySelector('.pick a')
+    const chosen=take.id===current
+    if(chosen)link.setAttribute('aria-current','true')
+    else link.removeAttribute('aria-current')
+    link.textContent=chosen?'✓ Selected':'Use on site →'
+    link.setAttribute('aria-label',(chosen?'View selected entrance on site, ':'Use on site, ')+take.querySelector('h2').textContent)
+  }
+}
+
 for(const take of takes){
   const name=take.querySelector('h2').textContent
   // Keep SVG fragments local to each monitor and mouse cord.
@@ -27,7 +43,18 @@ for(const take of takes){
   solo.textContent='View solo →'
   solo.setAttribute('aria-label','View '+name+' solo')
   solo.onclick=()=>{ show(take.id); replay.focus({preventScroll:true}) }
-  take.append(solo)
+  const pick=document.createElement('div')
+  pick.className='pick'
+  const apply=document.createElement('a')
+  apply.className='primary'
+  apply.href=take.id==='pop'?'/skip#soft-pop':'/skip#scan-in'
+  apply.onclick=()=>{
+    // The explicit link still previews the choice if storage is disabled.
+    try{localStorage.setItem('dplusplus.entrance',take.id)}catch{}
+    markChoice()
+  }
+  pick.append(apply,solo)
+  take.append(pick)
   const choice=document.createElement('button')
   choice.textContent=name
   choice.dataset.show=take.id
@@ -43,7 +70,7 @@ function run(group=takes){
 }
 
 function show(id,animate=true){
-  selected=narrow.matches && id==='all'?'pop':id
+  selected=narrow.matches && id==='all'?preference():id
   const all=selected==='all'
   document.body.classList.toggle('single',!all)
   document.querySelector('footer').hidden=all
@@ -67,6 +94,8 @@ slow.onclick=()=>{
   run()
 }
 narrow.addEventListener('change',()=>show(selected,false))
+markChoice()
+window.addEventListener('pageshow',markChoice)
 show('all',false)
 
 async function ready(){

@@ -262,7 +262,8 @@ function resumeScreen(){
 }
 // Don't replay the entrance on a trip back from Projects or after assembly.
 shell.addEventListener('animationend',event=>{
-  if(event.animationName==='crt-pop')shell.setAttribute('data-seated','')
+  if(event.target!==shell||event.pseudoElement)return
+  if(event.animationName==='scan-in'||event.animationName==='soft-pop')shell.setAttribute('data-seated','')
 })
 function finish(){
   stop()
